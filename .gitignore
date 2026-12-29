@@ -1,0 +1,7 @@
+target/
+uploads/
+.localdb/
+*.log
+.idea/
+*.iml
+.env

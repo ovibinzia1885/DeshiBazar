@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16
+    container_name: deshibazar-db
+    environment:
+      POSTGRES_DB: shopdb
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: shop123
+    ports:
+      # Port 5432 was already in use on the development machine, so 5433 is used on the host.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - shopdb-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shop -d shopdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  shopdb-data:

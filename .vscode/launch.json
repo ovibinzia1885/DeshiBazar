@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "DeshiBazar",
+      "request": "launch",
+      "mainClass": "com.deshibazar.shop.ShopApplication",
+      "projectName": "shop",
+      "preLaunchTask": "Start database"
+    }
+  ]
+}

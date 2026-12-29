@@ -1,0 +1,17 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start database",
+      "type": "shell",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/db.ps1 start",
+      "problemMatcher": []
+    },
+    {
+      "label": "Run app (no Java extension needed)",
+      "type": "shell",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run.ps1",
+      "problemMatcher": []
+    }
+  ]
+}
