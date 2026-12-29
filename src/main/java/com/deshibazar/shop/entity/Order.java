@@ -26,6 +26,10 @@ public class Order {
     @Column(nullable = false, length = 20)
     private OrderStatus status = OrderStatus.PENDING;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private PaymentMethod paymentMethod = PaymentMethod.CASH_ON_DELIVERY;
+
     @Column(nullable = false, length = 100)
     private String recipientName;
 
@@ -81,6 +85,7 @@ public class Order {
     public User getUser() { return user; }
     public OrderStatus getStatus() { return status; }
     public void setStatus(OrderStatus status) { this.status = status; }
+    public PaymentMethod getPaymentMethod() { return paymentMethod; }
     public String getRecipientName() { return recipientName; }
     public String getPhone() { return phone; }
     public String getAddress() { return address; }

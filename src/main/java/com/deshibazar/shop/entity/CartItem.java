@@ -3,6 +3,7 @@ package com.deshibazar.shop.entity;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Objects;
 
 @Entity
@@ -62,7 +63,7 @@ public class CartItem {
     }
 
     public BigDecimal unitPrice() {
-        return product.effectivePrice().multiply(stockPerUnit()).setScale(2, java.math.RoundingMode.HALF_UP);
+        return product.effectivePrice().multiply(stockPerUnit()).setScale(2, RoundingMode.HALF_UP);
     }
 
     public BigDecimal lineTotal() {
