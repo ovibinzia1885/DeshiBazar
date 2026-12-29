@@ -162,9 +162,9 @@ public class ProductService {
     /** Also takes the product out of all carts. Orders keep their own copy of what was bought. */
     @Transactional
     public void delete(Long id) {
-        Product product = lock(id);
+        lock(id);
         cartItems.deleteByProductId(id);
-        products.delete(product);
+        products.deleteById(id);
     }
 
     private void apply(Product product, ProductForm form, List<MultipartFile> files) {

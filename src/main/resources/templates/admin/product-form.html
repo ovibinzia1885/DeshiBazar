@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page(${product != null ? 'Edit product' : 'Add product'}, ~{::section})}">
+<body>
+<section>
+    <nav th:replace="~{fragments/parts :: adminNav('products')}"></nav>
+    <h1 class="h3 mb-3" th:text="${product != null ? 'Edit product' : 'Add product'}"></h1>
+    <form class="card card-body" th:action="${product != null} ? @{/admin/products/{id}(id=${product.id})} : @{/admin/products}" method="post" enctype="multipart/form-data" th:object="${productForm}" novalidate>
+        <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}" th:errors="*{global}"></div>
+        <div class="row g-3">
+            <div class="col-md-8"><label class="form-label" for="name">Name</label><input class="form-control" th:field="*{name}" th:errorclass="is-invalid"><div class="invalid-feedback" th:errors="*{name}"></div></div>
+            <div class="col-md-4"><label class="form-label" for="categoryId">Category</label>
+                <select class="form-select" th:field="*{categoryId}" th:errorclass="is-invalid"><option value="">Choose...</option><option th:each="c : ${navCategories}" th:value="${c.id}" th:data-type="${c.type.name()}" th:text="${c.name}"></option></select><div class="invalid-feedback" th:errors="*{categoryId}"></div></div>
+            <div class="col-12"><label class="form-label" for="description">Description</label><textarea class="form-control" rows="4" th:field="*{description}" th:errorclass="is-invalid"></textarea><div class="invalid-feedback" th:errors="*{description}"></div></div>
+            <div class="col-sm-4"><label class="form-label" for="price">Price (৳, per gaj for fabric)</label><input class="form-control" type="number" step="0.01" min="1" th:field="*{price}" th:errorclass="is-invalid"><div class="invalid-feedback" th:errors="*{price}"></div></div>
+            <div class="col-sm-4"><label class="form-label" for="discountPrice">Discount price (optional)</label><input class="form-control" type="number" step="0.01" min="1" th:field="*{discountPrice}" th:errorclass="is-invalid"><div class="invalid-feedback" th:errors="*{discountPrice}"></div></div>
+            <div class="col-sm-4"><label class="form-label" for="stock">Stock (gaj for fabric)</label><input class="form-control" type="number" step="0.01" min="0" th:field="*{stock}" th:errorclass="is-invalid"><div class="invalid-feedback" th:errors="*{stock}"></div></div>
+            <div class="col-md-6"><label class="form-label" for="colours">Colours, separated by commas</label><input class="form-control" th:field="*{colours}" th:errorclass="is-invalid" placeholder="White, Navy"><div class="invalid-feedback" th:errors="*{colours}"></div></div>
+            <div class="col-md-6" data-for-types="PANJABI BELT"><label class="form-label" for="sizes">Sizes, separated by commas</label><input class="form-control" th:field="*{sizes}" th:errorclass="is-invalid" placeholder="S, M, L, XL, XXL"><div class="invalid-feedback" th:errors="*{sizes}"></div></div>
+            <div class="col-md-3" data-for-types="FABRIC"><label class="form-label" for="fabricType">Fabric type</label><input class="form-control" th:field="*{fabricType}" th:errorclass="is-invalid" placeholder="Cotton"><div class="invalid-feedback" th:errors="*{fabricType}"></div></div>
+            <div class="col-md-3" data-for-types="FABRIC"><label class="form-label" for="lengths">Lengths in gaj</label><input class="form-control" th:field="*{lengths}" th:errorclass="is-invalid" placeholder="2.5, 3, 3.5"><div class="invalid-feedback" th:errors="*{lengths}"></div></div>
+            <div class="col-12"><label class="form-label" for="files">Add images (JPEG or PNG, up to 5 MB each, at most 6 per product)</label><input class="form-control" id="files" type="file" name="files" multiple accept="image/jpeg,image/png" th:classappend="${#fields.hasErrors('removeImages')} ? 'is-invalid'"><div class="invalid-feedback" th:errors="*{removeImages}"></div></div>
+            <div class="col-12 d-flex flex-wrap gap-3" th:if="${product != null and !product.images.isEmpty()}"><div class="text-center" th:each="img, s : ${product.images}"><img class="thumb d-block" th:src="@{${img}}" alt=""><input class="form-check-input" type="checkbox" name="removeImages" th:id="'remove' + ${s.index}" th:value="${img}" th:checked="${productForm.removeImages.contains(img)}"> <label class="small" th:for="'remove' + ${s.index}">Remove</label></div></div>
+            <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" th:field="*{featured}"><label class="form-check-label" for="featured1">Show on the home page</label></div></div>
+        </div>
+        <div class="mt-3"><button class="btn btn-main">Save</button> <a class="btn btn-link" th:href="@{/admin/products}">Cancel</a></div>
+    </form>
+</section>
+</body>
+</html>

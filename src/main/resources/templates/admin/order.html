@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Order ' + ${order.orderNumber}, ~{::section})}">
+<body>
+<section>
+    <nav th:replace="~{fragments/parts :: adminNav('orders')}"></nav>
+    <h1 class="h3 mb-3"><span th:text="'Order ' + ${order.orderNumber}"></span> <span class="fs-6" th:insert="~{fragments/parts :: status(${order.status})}"></span></h1>
+    <div class="row g-4"><div class="col-lg-8"><div class="card card-body"><h2 class="h5">Items</h2><div th:replace="~{fragments/parts :: orderItems(${order})}"></div></div></div>
+        <div class="col-lg-4">
+            <div class="card card-body mb-4"><h2 class="h5">Change status</h2>
+                <p class="mb-0 text-secondary" th:if="${order.status.nextStatuses().isEmpty()}">This status is final.</p>
+                <div class="d-flex flex-wrap gap-2"><form th:each="s : ${order.status.nextStatuses()}" th:action="@{/admin/orders/{id}/status(id=${order.id})}" method="post" th:data-confirm="${s.name() == 'CANCELLED'} ? 'Cancel this order? The items go back into stock.' : null"><input type="hidden" name="status" th:value="${s.name()}"><button class="btn" th:classappend="${s.name() == 'CANCELLED'} ? 'btn-outline-danger' : 'btn-main'" th:text="${s.name() == 'CANCELLED'} ? 'Cancel order' : 'Mark as ' + ${s.label}"></button></form></div></div>
+            <div class="card card-body mb-4"><h2 class="h5">Customer</h2><div th:text="${order.customerName}"></div><div class="text-break" th:text="${order.customerEmail}"></div><div class="small text-secondary" th:text="${#temporals.format(order.createdAt, 'd MMM yyyy, h:mm a')}"></div></div>
+            <div class="card card-body"><h2 class="h5">Delivery</h2><div th:replace="~{fragments/parts :: address(${order})}"></div></div>
+        </div></div>
+</section>
+</body>
+</html>

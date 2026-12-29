@@ -1,0 +1,4 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Request not understood', ~{::section})}">
+<body><section class="text-center py-5"><p class="display-1 fw-bold text-secondary" th:text="${status}">400</p><h1 class="h3">We could not understand this request</h1><p>Check the address, or start again from the home page.</p><a class="btn btn-main" th:href="@{/}">Go to the home page</a></section></body>
+</html>

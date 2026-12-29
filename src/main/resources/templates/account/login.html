@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Login', ~{::section})}">
+<body>
+<section class="row justify-content-center"><div class="col-sm-9 col-md-6 col-lg-5"><div class="card card-body p-4">
+    <h1 class="h3">Login</h1>
+    <div class="alert alert-danger" role="alert" th:if="${param.error}">The email or password is not correct.</div>
+    <form th:action="@{/login}" method="post">
+        <label class="form-label" for="email">Email</label><input class="form-control mb-3" id="email" type="email" name="email" required autocomplete="username">
+        <label class="form-label" for="password">Password</label><input class="form-control mb-3" id="password" type="password" name="password" required autocomplete="current-password">
+        <button class="btn btn-main w-100">Login</button>
+    </form>
+    <p class="mt-3 mb-0 text-center">New here? <a th:href="@{/register}">Create an account</a></p>
+</div></div></section>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Checkout', ~{::section})}">
+<body>
+<section>
+    <h1 class="h3 mb-3">Checkout</h1>
+    <form class="row g-4" th:action="@{/checkout}" method="post" th:object="${checkoutForm}" novalidate>
+        <input type="hidden" name="expectedTotal" th:value="${cart.total}">
+        <div class="col-lg-7"><div class="card card-body">
+            <h2 class="h5">Delivery details</h2>
+            <div class="mb-3"><label class="form-label" for="recipientName">Recipient name</label><input class="form-control" th:field="*{recipientName}" th:errorclass="is-invalid" autocomplete="name"><div class="invalid-feedback" th:errors="*{recipientName}"></div></div>
+            <div class="mb-3"><label class="form-label" for="phone">Phone</label><input class="form-control" type="tel" th:field="*{phone}" th:errorclass="is-invalid" autocomplete="tel"><div class="invalid-feedback" th:errors="*{phone}"></div></div>
+            <div class="mb-3"><label class="form-label" for="address">Address</label><textarea class="form-control" rows="2" th:field="*{address}" th:errorclass="is-invalid" autocomplete="street-address"></textarea><div class="invalid-feedback" th:errors="*{address}"></div></div>
+            <div class="mb-3"><label class="form-label" for="city">City or district</label><input class="form-control" th:field="*{city}" th:errorclass="is-invalid" autocomplete="address-level2"><div class="invalid-feedback" th:errors="*{city}"></div></div>
+            <div><label class="form-label" for="note">Note for the delivery (optional)</label><textarea class="form-control" rows="2" th:field="*{note}" th:errorclass="is-invalid"></textarea><div class="invalid-feedback" th:errors="*{note}"></div></div>
+        </div></div>
+        <div class="col-lg-5"><div class="card card-body">
+            <h2 class="h5">Your order</h2>
+            <div class="d-flex justify-content-between py-1 gap-3" th:each="l : ${cart.lines}"><div><span th:text="${l.name} + ' × ' + ${l.quantity}"></span><div class="small text-secondary" th:text="${l.options}"></div></div><span th:text="${@money.format(l.lineTotal)}"></span></div>
+            <hr>
+            <div th:replace="~{fragments/parts :: amounts(${cart.subtotal}, ${cart.deliveryFee}, ${cart.total})}"></div>
+            <div class="alert alert-light border mt-3"><i class="bi bi-cash-coin"></i> <strong>Cash on Delivery.</strong> You pay when you receive the order.</div>
+            <button class="btn btn-accent btn-lg">Place order</button>
+        </div></div>
+    </form>
+</section>
+</body>
+</html>

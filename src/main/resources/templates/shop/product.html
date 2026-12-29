@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page(${product.name}, ~{::section})}">
+<body>
+<section>
+    <div class="alert alert-success d-flex justify-content-between align-items-center" role="status" th:if="${added}"><span>Added to your cart.</span><a class="btn btn-sm btn-success" th:href="@{/cart}">View cart</a></div>
+    <nav aria-label="Breadcrumb"><ol class="breadcrumb">
+        <li class="breadcrumb-item"><a th:href="@{/}">Home</a></li>
+        <li class="breadcrumb-item"><a th:href="@{/category/{s}(s=${product.categorySlug})}" th:text="${product.categoryName}"></a></li>
+        <li class="breadcrumb-item active" aria-current="page" th:text="${product.name}"></li>
+    </ol></nav>
+    <div class="card card-body mb-4">
+        <div class="row g-4">
+            <div class="col-md-5">
+                <img id="mainImage" class="main-image" th:src="@{${product.mainImage()}}" th:alt="${product.name}">
+                <div class="d-flex flex-wrap gap-2 mt-2" th:if="${product.images.size() > 1}">
+                    <button type="button" class="thumb-button" th:each="img, s : ${product.images}" th:classappend="${s.first} ? 'active'" th:data-image="@{${img}}" th:aria-label="'Show image ' + ${s.count}"><img class="thumb" th:src="@{${img}}" alt=""></button>
+                </div>
+            </div>
+            <div class="col-md-7">
+                <h1 class="h3" th:text="${product.name}"></h1>
+                <p class="mb-2"><span class="price fs-3" th:text="${@money.format(product.effectivePrice)}"></span><span th:if="${product.soldByYard()}"> per gaj</span>
+                    <th:block th:if="${product.discountPrice != null}"><s class="text-secondary ms-2" th:text="${@money.format(product.price)}"></s> <span class="badge text-bg-danger" th:text="'-' + ${product.discountPercent()} + '%'"></span></th:block></p>
+                <p><span class="badge" th:classappend="${product.inStock()} ? 'text-bg-success' : 'text-bg-secondary'" th:text="${product.inStock()} ? 'In stock' : 'Out of stock'"></span>
+                    <span class="text-secondary small" th:if="${product.inStock()}" th:text="${product.stockText()} + ' left'"></span></p>
+                <p th:if="${product.fabricType}">Fabric type: <strong th:text="${product.fabricType}"></strong></p>
+                <form th:action="@{/cart/add}" method="post">
+                    <input type="hidden" name="productId" th:value="${product.id}">
+                    <fieldset class="mb-3" th:unless="${product.colours.isEmpty()}"><legend class="fs-6">Colour</legend>
+                        <th:block th:each="c, s : ${product.colours}"><input class="btn-check" type="radio" name="colour" required th:id="'colour' + ${s.index}" th:value="${c}" th:checked="${product.colours.size() == 1}"><label class="btn btn-outline-secondary me-1 mb-1" th:for="'colour' + ${s.index}" th:text="${c}"></label></th:block></fieldset>
+                    <fieldset class="mb-3" th:unless="${product.sizes.isEmpty()}"><legend class="fs-6" th:text="${product.type.name() == 'BELT'} ? 'Size (waist in inches)' : 'Size'">Size</legend>
+                        <th:block th:each="c, s : ${product.sizes}"><input class="btn-check" type="radio" name="size" required th:id="'size' + ${s.index}" th:value="${c}"><label class="btn btn-outline-secondary me-1 mb-1" th:for="'size' + ${s.index}" th:text="${c}"></label></th:block></fieldset>
+                    <fieldset class="mb-3" th:unless="${product.lengths.isEmpty()}"><legend class="fs-6">Length (gaj)</legend>
+                        <th:block th:each="c, s : ${product.lengths}"><input class="btn-check" type="radio" name="length" required th:id="'length' + ${s.index}" th:value="${c}"><label class="btn btn-outline-secondary me-1 mb-1" th:for="'length' + ${s.index}" th:text="${c} + ' gaj'"></label></th:block>
+                        <div class="mt-2">Price for your choice: <strong class="price" id="lengthTotal" aria-live="polite" th:data-per-yard="${product.effectivePrice}">Choose a length</strong></div></fieldset>
+                    <label class="form-label" for="quantity">Quantity</label>
+                    <input class="form-control quantity-input mb-3" id="quantity" type="number" name="quantity" value="1" min="1" max="20" required>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-accent btn-lg" name="buyNow" value="1" th:disabled="${!product.inStock()}">Buy now</button>
+                        <button class="btn btn-main btn-lg" th:disabled="${!product.inStock()}"><i class="bi bi-cart-plus"></i> Add to cart</button>
+                    </div>
+                </form>
+                <hr><h2 class="h6">Description</h2>
+                <p class="pre-line mb-0" th:text="${product.description}"></p>
+            </div>
+        </div>
+    </div>
+    <th:block th:unless="${related.isEmpty()}"><h2 class="h4 mb-3">You may also like</h2>
+        <div class="row row-cols-2 row-cols-lg-4 g-3"><div class="col" th:each="p : ${related}"><div th:replace="~{fragments/parts :: productCard(${p})}"></div></div></div></th:block>
+</section>
+</body>
+</html>

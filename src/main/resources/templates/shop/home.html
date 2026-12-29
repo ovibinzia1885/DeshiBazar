@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Home', ~{::section})}">
+<body>
+<section>
+    <div class="alert alert-info" role="status" th:if="${param.logout}">You are signed out.</div>
+    <div class="banner p-4 p-md-5 mb-4">
+        <div class="row align-items-center">
+            <div class="col-md-7">
+                <h1 class="display-6 fw-bold">Panjabi for every occasion</h1>
+                <p class="lead">Ready-made panjabi, than kapor by the gaj, and leather wallets and belts to match.</p>
+                <a class="btn btn-light btn-lg" th:href="@{/category/panjabi}">Shop panjabi</a>
+                <a class="btn btn-outline-light btn-lg" th:href="@{/category/panjabi-than-kapor}">Than kapor</a>
+            </div>
+            <div class="col-md-5 d-none d-md-flex justify-content-end gap-3">
+                <img th:src="@{/images/products/panjabi-2-a.svg}" alt=""><img class="d-none d-lg-block" th:src="@{/images/products/panjabi-7-a.svg}" alt="">
+            </div>
+        </div>
+    </div>
+    <h2 class="h4 mb-3">Categories</h2>
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3" th:each="c : ${navCategories}">
+            <div class="card category-tile h-100 overflow-hidden"><img th:src="@{${c.imageUrl}}" alt="">
+                <div class="card-body text-center p-2"><a class="stretched-link text-body text-decoration-none fw-semibold" th:href="@{/category/{s}(s=${c.slug})}" th:text="${c.name}"></a></div></div>
+        </div>
+    </div>
+    <h2 class="h4 mb-3">Featured products</h2>
+    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3">
+        <div class="col" th:each="p : ${featured}"><div th:replace="~{fragments/parts :: productCard(${p})}"></div></div>
+    </div>
+</section>
+</body>
+</html>

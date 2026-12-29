@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Order placed', ~{::section})}">
+<body>
+<section class="row justify-content-center"><div class="col-lg-8">
+    <div class="card card-body text-center mb-4"><i class="bi bi-check-circle-fill text-success display-4"></i>
+        <h1 class="h3 mt-2">Thank you, your order is placed</h1>
+        <p class="mb-3">Order number: <strong id="orderNumber" th:text="${order.orderNumber}"></strong></p>
+        <div><a class="btn btn-main" th:href="@{/orders}">My Orders</a> <a class="btn btn-outline-secondary" th:href="@{/products}">Continue shopping</a></div></div>
+    <div class="card card-body mb-4"><h2 class="h5">Items</h2><div th:replace="~{fragments/parts :: orderItems(${order})}"></div></div>
+    <div class="card card-body"><h2 class="h5">Delivery</h2><div th:replace="~{fragments/parts :: address(${order})}"></div></div>
+</div></section>
+</body>
+</html>

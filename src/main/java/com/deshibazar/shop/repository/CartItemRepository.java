@@ -7,7 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface CartItemRepository extends JpaRepository<CartItem, Long> {
 
-    @Modifying
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from CartItem i where i.product.id = :productId")
     void deleteByProductId(Long productId);
 }

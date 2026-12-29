@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Admin dashboard', ~{::section})}">
+<body>
+<section>
+    <nav th:replace="~{fragments/parts :: adminNav('dashboard')}"></nav>
+    <h1 class="h3 mb-3">Dashboard</h1>
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg"><div class="card card-body h-100 position-relative"><a class="stretched-link text-secondary text-decoration-none" th:href="@{/admin/products}">Products</a><div class="fs-2 fw-bold" id="productCount" th:text="${dashboard.products}"></div></div></div>
+        <div class="col-6 col-lg"><div class="card card-body h-100 position-relative"><a class="stretched-link text-secondary text-decoration-none" th:href="@{/admin/orders}">Orders</a><div class="fs-2 fw-bold" id="orderCount" th:text="${dashboard.orders}"></div></div></div>
+        <div class="col-6 col-lg"><div class="card card-body h-100 position-relative"><a class="stretched-link text-secondary text-decoration-none" th:href="@{/admin/customers}">Customers</a><div class="fs-2 fw-bold" id="customerCount" th:text="${dashboard.customers}"></div></div></div>
+        <div class="col-6 col-lg"><div class="card card-body h-100 position-relative"><a class="stretched-link text-secondary text-decoration-none" th:href="@{/admin/orders(status='PENDING')}">Pending orders</a><div class="fs-2 fw-bold" th:text="${dashboard.pendingOrders}"></div></div></div>
+        <div class="col-6 col-lg"><div class="card card-body h-100"><span class="text-secondary">Stock below 10</span><div class="fs-2 fw-bold" th:text="${dashboard.lowStock}"></div></div></div>
+    </div>
+    <h2 class="h5">Latest orders</h2>
+    <p class="text-secondary" th:if="${dashboard.latestOrders.isEmpty()}">No orders yet.</p>
+    <div class="list-group" th:unless="${dashboard.latestOrders.isEmpty()}">
+        <a class="list-group-item list-group-item-action d-flex flex-wrap justify-content-between gap-2" th:each="o : ${dashboard.latestOrders}" th:href="@{/admin/orders/{id}(id=${o.id})}"><span th:text="${o.orderNumber} + ', ' + ${o.customerName}"></span><span><span th:text="${@money.format(o.total)}"></span> <span th:replace="~{fragments/parts :: status(${o.status})}"></span></span></a>
+    </div>
+</section>
+</body>
+</html>
