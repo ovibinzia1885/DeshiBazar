@@ -7,8 +7,8 @@ services:
       POSTGRES_USER: shop
       POSTGRES_PASSWORD: shop123
     ports:
-      # Port 5432 was already in use on the development machine, so 5433 is used on the host.
-      - "127.0.0.1:5433:5432"
+      # Ports 5432 and 5433 were already in use on the development machine, so 5434 is used on the host.
+      - "127.0.0.1:5434:5432"
     volumes:
       - shopdb-data:/var/lib/postgresql/data
     healthcheck:
