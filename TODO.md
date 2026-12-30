@@ -16,7 +16,7 @@
 
 ## Not done or not checked
 - **Docker:** not installed on this PC, so `docker-compose.yml` was never started. The app was checked on PostgreSQL 18.
-- **Java 21:** not installed. The build and tests ran on JDK 25, compiled for Java 21.
+- **Java:** the project targets Java 25 and uses the JDK 25 bundled with Android Studio.
 - **Flyway warning:** at start Flyway says it was not tested with PostgreSQL 18. The migrations ran without errors.
 - A card order that is never paid holds its stock until the admin cancels it.
 - Pictures of deleted or replaced products stay in the `uploads` folder.

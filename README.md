@@ -3,7 +3,7 @@
 An online shop for four categories: Panjabi, Panjabi Than Kapor (unstitched fabric sold by the gaj), Wallet and Belt.
 
 - **Frontend:** React, TypeScript, Vite, Base UI and Tailwind CSS, in `frontend`
-- **Backend:** Java 21, Spring Boot 3.5 and PostgreSQL
+- **Backend:** Java 25, Spring Boot 3.5 and PostgreSQL
 
 ## Run
 
@@ -16,7 +16,7 @@ powershell -ExecutionPolicy Bypass -File scripts\run.ps1
 This finds a JDK, starts the database, builds the frontend and starts the shop. Stop the shop with Ctrl+C.
 In VS Code: **Terminal > Run Task > Run app**.
 
-On any other system with a JDK 21 or newer and Docker:
+On any other system with a JDK 25 or newer and Docker:
 
 ```bash
 docker compose up -d --wait

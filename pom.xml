@@ -15,7 +15,7 @@
     <description>E-commerce shop for panjabi, panjabi fabric, wallets and belts</description>
 
     <properties>
-        <java.version>21</java.version>
+        <java.version>25</java.version>
         <node.version>v26.15.1</node.version>
         <skipFrontend>false</skipFrontend>
     </properties>

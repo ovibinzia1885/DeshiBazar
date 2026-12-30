@@ -1,7 +1,7 @@
 # Decisions
 
 ## Environment
-- **JDK:** no JDK 21 is installed. The build uses the JDK 25 that comes with Android Studio and compiles for Java 21.
+- **JDK:** the build uses the JDK 25 that comes with Android Studio and targets Java 25. JDK 21 is not installed.
 - **Database server:** Docker is not installed. PostgreSQL 18 and 19 already run as Windows services on ports 5432 and
   5433, and their passwords are unknown. The project therefore runs its own PostgreSQL 18 server on port **5434**, with
   its data in `.localdb`. The existing services were not changed. PostgreSQL 16 is still what `docker-compose.yml` uses.
