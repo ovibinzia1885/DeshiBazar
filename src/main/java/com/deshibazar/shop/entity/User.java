@@ -15,18 +15,24 @@ public class User {
     @Column(nullable = false, length = 100)
     private String name;
 
+    /** Lower case, starts with a letter, so it can never look like a phone number or an email. */
+    @Column(nullable = false, unique = true, length = 40)
+    private String username;
+
     /** Always stored in lower case. */
     @Column(nullable = false, unique = true, length = 150)
     private String email;
 
-    @Column(nullable = false, length = 20)
+    /** Null for a Google user who has not given a number yet. */
+    @Column(unique = true, length = 20)
     private String phone;
 
-    @Column(length = 300)
-    private String address;
-
-    @Column(nullable = false, length = 100)
+    /** Null for a Google user who has not set a password. */
+    @Column(length = 100)
     private String passwordHash;
+
+    @Column(unique = true, length = 100)
+    private String googleId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -38,8 +44,9 @@ public class User {
     protected User() {
     }
 
-    public User(String name, String email, String phone, String passwordHash, Role role) {
+    public User(String name, String username, String email, String phone, String passwordHash, Role role) {
         this.name = name;
+        this.username = username;
         this.email = email;
         this.phone = phone;
         this.passwordHash = passwordHash;
@@ -49,13 +56,14 @@ public class User {
     public Long getId() { return id; }
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
+    public String getUsername() { return username; }
     public String getEmail() { return email; }
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
-    public String getAddress() { return address; }
-    public void setAddress(String address) { this.address = address; }
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+    public String getGoogleId() { return googleId; }
+    public void setGoogleId(String googleId) { this.googleId = googleId; }
     public Role getRole() { return role; }
     public Instant getCreatedAt() { return createdAt; }
 }

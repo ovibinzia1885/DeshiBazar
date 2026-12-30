@@ -1,26 +1,24 @@
 package com.deshibazar.shop.repository;
 
 import com.deshibazar.shop.entity.Product;
-import jakarta.persistence.LockModeType;
+import com.deshibazar.shop.entity.ProductType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
-import java.math.BigDecimal;
-import java.util.Collection;
 import java.util.List;
 
 public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product> {
 
-    List<Product> findTop8ByFeaturedTrueOrderByIdDesc();
+    List<Product> findTop10ByFeaturedTrueOrderByIdDesc();
 
-    List<Product> findTop4ByCategoryIdAndIdNotOrderByIdDesc(Long categoryId, Long id);
+    List<Product> findTop6ByFeaturedTrueAndCategoryTypeOrderByIdDesc(ProductType type);
 
-    long countByStockLessThan(BigDecimal limit);
+    List<Product> findTop5ByCategoryIdAndIdNotOrderByIdDesc(Long categoryId, Long id);
 
-    /** Locks the rows, always in the same order, so that two orders cannot sell the same stock. */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select p from Product p where p.id in :ids order by p.id")
-    List<Product> lockAllById(Collection<Long> ids);
+    /** Subcategory id and how many products it has. */
+    @Query("select p.subcategory.id, count(p) from Product p where p.subcategory is not null group by p.subcategory.id")
+    List<Object[]> countBySubcategory();
+
+    boolean existsBySubcategoryId(Long subcategoryId);
 }

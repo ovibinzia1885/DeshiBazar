@@ -1,16 +1,16 @@
 package com.deshibazar.shop.service;
 
-import com.deshibazar.shop.config.ShopProperties;
-import com.deshibazar.shop.dto.AddToCartForm;
-import com.deshibazar.shop.dto.CartView;
-import com.deshibazar.shop.dto.ProductView;
+import com.deshibazar.shop.dto.Requests.CartAdd;
+import com.deshibazar.shop.dto.Views.CartLine;
+import com.deshibazar.shop.dto.Views.CartView;
 import com.deshibazar.shop.entity.Cart;
 import com.deshibazar.shop.entity.CartItem;
 import com.deshibazar.shop.entity.Product;
+import com.deshibazar.shop.entity.ProductVariant;
 import com.deshibazar.shop.exception.NotFoundException;
 import com.deshibazar.shop.exception.ShopException;
 import com.deshibazar.shop.repository.CartRepository;
-import com.deshibazar.shop.repository.ProductRepository;
+import com.deshibazar.shop.repository.ProductVariantRepository;
 import com.deshibazar.shop.repository.UserRepository;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -33,20 +33,29 @@ public class CartService {
     public static final int MAX_QUANTITY = 20;
 
     private final CartRepository carts;
-    private final ProductRepository products;
+    private final ProductVariantRepository variants;
     private final UserRepository users;
-    private final ShopProperties properties;
 
-    public CartService(CartRepository carts, ProductRepository products, UserRepository users, ShopProperties properties) {
+    public CartService(CartRepository carts, ProductVariantRepository variants, UserRepository users) {
         this.carts = carts;
-        this.products = products;
+        this.variants = variants;
         this.users = users;
-        this.properties = properties;
     }
 
     @Transactional(readOnly = true)
     public CartView view(CartOwner owner) {
-        return find(owner).map(this::toView).orElseGet(() -> toView(null));
+        List<CartItem> items = find(owner).map(Cart::getItems).orElse(List.of());
+        Map<Long, BigDecimal> needed = items.stream().collect(Collectors.groupingBy(i -> i.getVariant().getId(),
+                Collectors.reducing(BigDecimal.ZERO, CartItem::stockNeeded, BigDecimal::add)));
+        List<CartLine> lines = items.stream().map(i -> {
+            Product product = i.getVariant().getProduct();
+            boolean enough = needed.get(i.getVariant().getId()).compareTo(i.getVariant().getStock()) <= 0;
+            return new CartLine(i.getId(), product.getId(), product.getName(), ProductService.mainImage(product), describe(i),
+                    i.getQuantity(), i.unitPrice(), i.lineTotal(), enough && lengthOffered(i));
+        }).toList();
+        return new CartView(lines, lines.stream().map(CartLine::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add),
+                lines.stream().mapToInt(CartLine::quantity).sum(),
+                !lines.isEmpty() && lines.stream().allMatch(CartLine::available));
     }
 
     @Transactional(readOnly = true)
@@ -57,26 +66,20 @@ public class CartService {
         return owner.guestToken() == null ? 0 : carts.countItemsByGuestToken(owner.guestToken());
     }
 
-    public void add(CartOwner owner, AddToCartForm form) {
-        if (form.productId() == null) {
-            throw new NotFoundException("No product given");
-        }
-        Product product = products.findById(form.productId())
-                .orElseThrow(() -> new NotFoundException("No product " + form.productId()));
-        String colour = choose("colour", form.colour(), product.getColours());
-        String size = choose("size", form.size(), product.getSizes());
-        BigDecimal length = chooseLength(form.length(), product.getLengths());
-        int quantity = form.quantity() == null ? 1 : form.quantity();
+    public void add(CartOwner owner, CartAdd data) {
+        ProductVariant variant = variants.findById(data.variantId())
+                .orElseThrow(() -> new NotFoundException("No variant " + data.variantId()));
+        BigDecimal length = chooseLength(data.length(), variant.getProduct().getLengths());
+        int quantity = data.quantity() == null ? 1 : data.quantity();
         if (quantity < 1) {
             throw new ShopException("Quantity must be at least 1");
         }
-
         Cart cart = find(owner).orElseGet(() -> carts.save(owner.userId() != null
                 ? Cart.forUser(users.getReferenceById(owner.userId()))
                 : Cart.forGuest(owner.guestToken())));
-        CartItem item = sameLine(cart, product.getId(), colour, size, length);
+        CartItem item = sameLine(cart, variant.getId(), length);
         if (item == null) {
-            item = new CartItem(cart, product, colour, size, length, 0);
+            item = new CartItem(cart, variant, length, 0);
         }
         long wanted = (long) item.getQuantity() + quantity;
         checkQuantity(cart, item, wanted);
@@ -113,9 +116,9 @@ public class CartService {
         }
         Cart cart = carts.findByUserId(userId).orElseGet(() -> carts.save(Cart.forUser(users.getReferenceById(userId))));
         for (CartItem from : guest.getItems()) {
-            CartItem to = sameLine(cart, from.getProduct().getId(), from.getColour(), from.getSize(), from.getLength());
+            CartItem to = sameLine(cart, from.getVariant().getId(), from.getLength());
             if (to == null) {
-                to = new CartItem(cart, from.getProduct(), from.getColour(), from.getSize(), from.getLength(), 0);
+                to = new CartItem(cart, from.getVariant(), from.getLength(), 0);
             }
             int room = Math.min(MAX_QUANTITY, maxQuantity(cart, to));
             int merged = Math.max(to.getQuantity(), Math.min(to.getQuantity() + from.getQuantity(), room));
@@ -136,50 +139,25 @@ public class CartService {
         carts.deleteAll(carts.findByUserIsNullAndUpdatedAtBefore(Instant.now().minus(Duration.ofDays(7))));
     }
 
-    BigDecimal deliveryFee(BigDecimal subtotal) {
-        boolean free = subtotal.signum() == 0 || subtotal.compareTo(properties.freeDeliveryFrom()) >= 0;
-        return free ? BigDecimal.ZERO : properties.deliveryFee();
-    }
-
     static String describe(CartItem item) {
         List<String> parts = new ArrayList<>();
-        if (item.getColour() != null) {
-            parts.add("Colour: " + item.getColour());
+        if (!item.getVariant().getColour().isEmpty()) {
+            parts.add("Colour: " + item.getVariant().getColour());
         }
-        if (item.getSize() != null) {
-            parts.add("Size: " + item.getSize());
+        if (!item.getVariant().getSize().isEmpty()) {
+            parts.add("Size: " + item.getVariant().getSize());
         }
         if (item.getLength() != null) {
-            parts.add("Length: " + ProductView.plain(item.getLength()).toPlainString() + " gaj");
+            parts.add("Length: " + ProductService.plain(item.getLength()).toPlainString() + " gaj");
         }
         return String.join(", ", parts);
     }
 
-    static String mainImage(Product product) {
-        return product.getImages().isEmpty() ? ProductView.NO_IMAGE : product.getImages().getFirst();
-    }
-
-    private CartView toView(Cart cart) {
-        List<CartItem> items = cart == null ? List.of() : cart.getItems();
-        Map<Long, BigDecimal> needed = items.stream().collect(Collectors.groupingBy(i -> i.getProduct().getId(),
-                Collectors.reducing(BigDecimal.ZERO, CartItem::stockNeeded, BigDecimal::add)));
-        List<CartView.Line> lines = items.stream().map(i -> new CartView.Line(i.getId(), i.getProduct().getId(),
-                i.getProduct().getName(), mainImage(i.getProduct()), describe(i), i.getQuantity(), i.unitPrice(),
-                i.lineTotal(), stillOffered(i)
-                && needed.get(i.getProduct().getId()).compareTo(i.getProduct().getStock()) <= 0)).toList();
-        BigDecimal subtotal = lines.stream().map(CartView.Line::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal fee = deliveryFee(subtotal);
-        return new CartView(lines, subtotal, fee, subtotal.add(fee));
-    }
-
-    /** The admin may have removed the chosen colour, size or length since it was put in the cart. */
-    static boolean stillOffered(CartItem item) {
-        Product p = item.getProduct();
-        boolean colourOk = item.getColour() == null ? p.getColours().isEmpty() : p.getColours().contains(item.getColour());
-        boolean sizeOk = item.getSize() == null ? p.getSizes().isEmpty() : p.getSizes().contains(item.getSize());
-        boolean lengthOk = item.getLength() == null ? p.getLengths().isEmpty()
-                : p.getLengths().stream().anyMatch(l -> l.compareTo(item.getLength()) == 0);
-        return colourOk && sizeOk && lengthOk;
+    /** The admin may have removed the chosen length since it was put in the cart. */
+    static boolean lengthOffered(CartItem item) {
+        List<BigDecimal> offered = item.getVariant().getProduct().getLengths();
+        return item.getLength() == null ? offered.isEmpty()
+                : offered.stream().anyMatch(l -> l.compareTo(item.getLength()) == 0);
     }
 
     private Optional<Cart> find(CartOwner owner) {
@@ -194,16 +172,16 @@ public class CartService {
                 .findFirst().orElseThrow(() -> new ShopException("This item is no longer in your cart"));
     }
 
-    private static CartItem sameLine(Cart cart, Long productId, String colour, String size, BigDecimal length) {
-        return cart.getItems().stream().filter(i -> i.sameChoice(productId, colour, size, length)).findFirst().orElse(null);
+    private static CartItem sameLine(Cart cart, Long variantId, BigDecimal length) {
+        return cart.getItems().stream().filter(i -> i.sameChoice(variantId, length)).findFirst().orElse(null);
     }
 
-    /** How many units of this line the stock allows, after the other lines with the same product. */
+    /** How many units of this line the stock allows, after the other lines with the same colour and size. */
     private static int maxQuantity(Cart cart, CartItem item) {
         BigDecimal others = cart.getItems().stream()
-                .filter(i -> i != item && i.getProduct().getId().equals(item.getProduct().getId()))
+                .filter(i -> i != item && i.getVariant().getId().equals(item.getVariant().getId()))
                 .map(CartItem::stockNeeded).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return Math.max(0, item.getProduct().getStock().subtract(others)
+        return Math.max(0, item.getVariant().getStock().subtract(others)
                 .divide(item.stockPerUnit(), 0, RoundingMode.DOWN).intValue());
     }
 
@@ -213,19 +191,9 @@ public class CartService {
         }
         int max = maxQuantity(cart, item);
         if (wanted > max) {
-            throw new ShopException(max == 0 ? "This item is out of stock"
+            throw new ShopException(max == 0 ? "This colour or size is out of stock"
                     : "Only " + max + " of this item can be bought right now");
         }
-    }
-
-    private static String choose(String option, String chosen, List<String> offered) {
-        if (offered.isEmpty()) {
-            return null;
-        }
-        if (chosen == null || !offered.contains(chosen)) {
-            throw new ShopException("Choose a " + option);
-        }
-        return chosen;
     }
 
     private static BigDecimal chooseLength(BigDecimal chosen, List<BigDecimal> offered) {

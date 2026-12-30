@@ -1,89 +1,152 @@
 package com.deshibazar.shop.service;
 
-import com.deshibazar.shop.dto.ProductFilter;
-import com.deshibazar.shop.dto.ProductForm;
-import com.deshibazar.shop.dto.ProductView;
+import com.deshibazar.shop.dto.Requests.ProductData;
+import com.deshibazar.shop.dto.Requests.VariantData;
+import com.deshibazar.shop.dto.Views.*;
 import com.deshibazar.shop.entity.Category;
 import com.deshibazar.shop.entity.Product;
 import com.deshibazar.shop.entity.ProductType;
+import com.deshibazar.shop.entity.ProductVariant;
+import com.deshibazar.shop.entity.Subcategory;
 import com.deshibazar.shop.exception.NotFoundException;
 import com.deshibazar.shop.exception.ShopException;
-import com.deshibazar.shop.repository.CartItemRepository;
-import com.deshibazar.shop.repository.CategoryRepository;
-import com.deshibazar.shop.repository.ProductRepository;
+import com.deshibazar.shop.repository.*;
 import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
+import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 @Service
 @Transactional(readOnly = true)
 public class ProductService {
 
-    public static final int PAGE_SIZE = 8;
-    private static final int MAX_IMAGES = 6;
+    public static final String NO_IMAGE = "/images/no-image.svg";
+    public static final List<Integer> PAGE_SIZES = List.of(20, 50, 100);
+    private static final int MAX_IMAGES = 8;
+    /** "new:0" in the list of images stands for the first uploaded file. */
+    private static final String NEW_IMAGE = "new:";
+
+    /** All parts are optional. */
+    public record Filter(String category, Long type, String q, BigDecimal min, BigDecimal max, String sort) {
+    }
+
+    /** A product that may answer a question, with the number of times it was sold. */
+    public record Candidate(ProductCard card, long sold) {
+    }
 
     private final ProductRepository products;
+    private final ProductVariantRepository variants;
     private final CategoryRepository categories;
+    private final SubcategoryRepository subcategories;
     private final CartItemRepository cartItems;
+    private final ReviewRepository reviews;
+    private final OrderRepository orders;
     private final ImageStorageService imageStorage;
 
-    public ProductService(ProductRepository products, CategoryRepository categories, CartItemRepository cartItems,
-                          ImageStorageService imageStorage) {
+    public ProductService(ProductRepository products, ProductVariantRepository variants, CategoryRepository categories,
+                          SubcategoryRepository subcategories, CartItemRepository cartItems, ReviewRepository reviews,
+                          OrderRepository orders, ImageStorageService imageStorage) {
         this.products = products;
+        this.variants = variants;
         this.categories = categories;
+        this.subcategories = subcategories;
         this.cartItems = cartItems;
+        this.reviews = reviews;
+        this.orders = orders;
         this.imageStorage = imageStorage;
     }
 
-    public List<Category> categories() {
-        return categories.findAllByOrderById();
+    public HomeView home() {
+        List<ProductCard> featured = cards(products.findTop10ByFeaturedTrueOrderByIdDesc());
+        return new HomeView(cards(products.findTop6ByFeaturedTrueAndCategoryTypeOrderByIdDesc(ProductType.PANJABI)), featured);
     }
 
-    public Category categoryBySlug(String slug) {
-        return categories.findBySlug(slug).orElseThrow(() -> new NotFoundException("No category " + slug));
+    public PageView<ProductCard> search(Filter filter, int page, int size) {
+        int pageSize = PAGE_SIZES.contains(size) ? size : PAGE_SIZES.getFirst();
+        Page<Product> found = products.findAll(matching(filter), PageRequest.of(Math.max(page, 0), pageSize));
+        return new PageView<>(cards(found.getContent()), found.getNumber(), pageSize, found.getTotalElements(), found.getTotalPages());
     }
 
-    public ProductView get(Long id) {
-        return ProductView.of(find(id));
+    public ProductDetail get(Long id) {
+        Product p = find(id);
+        ReviewRepository.Rating rating = ratings(List.of(p)).get(id);
+        Subcategory type = p.getSubcategory();
+        return new ProductDetail(id, p.getName(), p.getDescription(), p.getPrice(), p.getDiscountPrice(), p.effectivePrice(),
+                p.isFeatured(), p.getCategory().getType(), p.getCategory().getId(), p.getCategory().getName(), p.getCategory().getSlug(),
+                type == null ? null : type.getId(), type == null ? null : type.getName(), List.copyOf(p.getImages()),
+                p.getLengths().stream().map(ProductService::plain).toList(),
+                p.getVariants().stream().map(v -> new VariantView(v.getId(), v.getColour(), v.getSize(), plain(v.getStock()))).toList(),
+                rating == null ? 0 : rating.getAverage(), rating == null ? 0 : rating.getCount());
     }
 
-    public List<ProductView> featured() {
-        return products.findTop8ByFeaturedTrueOrderByIdDesc().stream().map(ProductView::of).toList();
+    public List<ProductCard> related(Long id) {
+        return cards(products.findTop5ByCategoryIdAndIdNotOrderByIdDesc(find(id).getCategory().getId(), id));
     }
 
-    public List<ProductView> related(Long productId) {
-        Product product = find(productId);
-        return products.findTop4ByCategoryIdAndIdNotOrderByIdDesc(product.getCategory().getId(), productId)
-                .stream().map(ProductView::of).toList();
+    /** Products that contain at least one of the words, in stock first. */
+    public List<Candidate> candidates(List<String> words, int limit) {
+        Specification<Product> any = (root, query, cb) -> cb.or(words.stream()
+                .map(w -> matching(new Filter(null, null, w, null, null, null)).toPredicate(root, query, cb)).toArray(Predicate[]::new));
+        List<Product> found = products.findAll(any, PageRequest.of(0, limit)).getContent();
+        if (found.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, Long> sold = orders.soldCounts(found.stream().map(Product::getId).toList()).stream()
+                .collect(Collectors.toMap(row -> (Long) row[0], row -> ((Number) row[1]).longValue()));
+        return cards(found).stream().map(c -> new Candidate(c, sold.getOrDefault(c.id(), 0L))).toList();
     }
 
-    /** Products of one category, or of all categories when categoryId is null. */
-    public Page<ProductView> search(Long categoryId, ProductFilter filter, int page) {
-        return products.findAll(matching(categoryId, filter), PageRequest.of(Math.max(page, 0), PAGE_SIZE))
-                .map(ProductView::of);
+    private List<ProductCard> cards(List<Product> list) {
+        Map<Long, ReviewRepository.Rating> ratings = ratings(list);
+        return list.stream().map(p -> {
+            ReviewRepository.Rating rating = ratings.get(p.getId());
+            boolean inStock = p.getVariants().stream().anyMatch(v -> v.getStock().compareTo(p.smallestAmount()) >= 0);
+            BigDecimal stock = p.getVariants().stream().map(ProductVariant::getStock).reduce(BigDecimal.ZERO, BigDecimal::add);
+            String text = p.getDescription();
+            return new ProductCard(p.getId(), p.getName(), mainImage(p), p.getPrice(), p.getDiscountPrice(), p.effectivePrice(),
+                    p.getCategory().getType().soldByYard(), inStock, rating == null ? 0 : rating.getAverage(),
+                    rating == null ? 0 : rating.getCount(), p.getCategory().getName(),
+                    p.getSubcategory() == null ? null : p.getSubcategory().getName(), plain(stock),
+                    text.length() > 160 ? text.substring(0, 160) : text);
+        }).toList();
     }
 
-    private static Specification<Product> matching(Long categoryId, ProductFilter filter) {
+    private Map<Long, ReviewRepository.Rating> ratings(List<Product> list) {
+        return list.isEmpty() ? Map.of() : reviews.ratings(list.stream().map(Product::getId).toList()).stream()
+                .collect(Collectors.toMap(ReviewRepository.Rating::getProductId, Function.identity()));
+    }
+
+    static String mainImage(Product product) {
+        return product.getImages().isEmpty() ? NO_IMAGE : product.getImages().getFirst();
+    }
+
+    /** 3.00 becomes 3 and 2.50 becomes 2.5. */
+    static BigDecimal plain(BigDecimal value) {
+        BigDecimal stripped = value.stripTrailingZeros();
+        return stripped.scale() < 0 ? stripped.setScale(0) : stripped;
+    }
+
+    private static Specification<Product> matching(Filter filter) {
         return (root, query, cb) -> {
             Expression<BigDecimal> price = cb.coalesce(root.get("discountPrice"), root.get("price"));
             List<Predicate> where = new ArrayList<>();
-            if (categoryId != null) {
-                where.add(cb.equal(root.get("category").get("id"), categoryId));
+            if (filter.category() != null && !filter.category().isBlank()) {
+                where.add(cb.equal(root.get("category").get("slug"), filter.category()));
+            }
+            if (filter.type() != null) {
+                where.add(cb.equal(root.get("subcategory").get("id"), filter.type()));
             }
             if (filter.q() != null && !filter.q().isBlank()) {
                 String text = filter.q().strip().toLowerCase(Locale.ROOT)
@@ -91,7 +154,8 @@ public class ProductService {
                 String pattern = "%" + text + "%";
                 where.add(cb.or(cb.like(cb.lower(root.get("name")), pattern, '\\'),
                         cb.like(cb.lower(root.get("description")), pattern, '\\'),
-                        cb.like(cb.lower(root.get("fabricType")), pattern, '\\')));
+                        cb.like(cb.lower(root.join("subcategory", JoinType.LEFT).get("name")), pattern, '\\'),
+                        cb.like(cb.lower(root.get("category").get("name")), pattern, '\\')));
             }
             if (filter.min() != null) {
                 where.add(cb.greaterThanOrEqualTo(price, filter.min()));
@@ -114,140 +178,121 @@ public class ProductService {
 
     // ---- Admin ----
 
-    public Page<ProductView> adminList(String q, int page) {
-        return products.findAll(matching(null, new ProductFilter(q, null, null, null)),
-                PageRequest.of(Math.max(page, 0), 15, Sort.unsorted())).map(ProductView::of);
-    }
-
-    public ProductForm form(Long id) {
-        Product p = find(id);
-        ProductForm form = new ProductForm();
-        form.setName(p.getName());
-        form.setDescription(p.getDescription());
-        form.setCategoryId(p.getCategory().getId());
-        form.setPrice(p.getPrice());
-        form.setDiscountPrice(p.getDiscountPrice());
-        form.setStock(ProductView.plain(p.getStock()));
-        form.setFabricType(p.getFabricType());
-        form.setColours(String.join(", ", p.getColours()));
-        form.setSizes(String.join(", ", p.getSizes()));
-        form.setLengths(p.getLengths().stream().map(l -> ProductView.plain(l).toPlainString())
-                .collect(Collectors.joining(", ")));
-        form.setFeatured(p.isFeatured());
-        return form;
-    }
-
     @Transactional
-    public Long create(ProductForm form, List<MultipartFile> files) {
+    public Long create(ProductData data, List<MultipartFile> files) {
         Product product = new Product();
-        apply(product, form, files);
+        apply(product, data, checkVariants(data), files);
         return products.save(product).getId();
     }
 
     @Transactional
-    public void update(Long id, ProductForm form, List<MultipartFile> files) {
-        apply(lock(id), form, files);
-    }
-
-    @Transactional
-    public void updateStock(Long id, BigDecimal stock) {
-        Product product = lock(id);
-        if (stock == null || stock.signum() < 0 || stock.compareTo(new BigDecimal("999999")) > 0) {
-            throw new ShopException("stock", "Stock must be between 0 and 999999");
+    public void update(Long id, ProductData data, List<MultipartFile> files) {
+        find(id);
+        Map<String, VariantData> wanted = checkVariants(data);
+        List<Long> removed = variants.lockByProductId(id).stream().filter(v -> !wanted.containsKey(key(v.getColour(), v.getSize())))
+                .map(ProductVariant::getId).toList();
+        if (!removed.isEmpty()) {
+            cartItems.deleteByVariantIds(removed);
         }
-        checkWholePieces(product.getCategory().getType(), stock);
-        product.setStock(stock);
+        apply(find(id), data, wanted, files);
     }
 
-    /** Also takes the product out of all carts. Orders keep their own copy of what was bought. */
+    /** Also takes the product out of all carts and deletes its reviews. Orders keep their own copy. */
     @Transactional
     public void delete(Long id) {
-        lock(id);
-        cartItems.deleteByProductId(id);
+        find(id);
+        cartItems.deleteByVariantIds(variants.lockByProductId(id).stream().map(ProductVariant::getId).toList());
+        reviews.deleteByProductId(id);
         products.deleteById(id);
     }
 
-    private void apply(Product product, ProductForm form, List<MultipartFile> files) {
-        Category category = categories.findById(form.getCategoryId())
-                .orElseThrow(() -> new ShopException("categoryId", "Choose a category"));
-        ProductType type = category.getType();
-        if (form.getDiscountPrice() != null && form.getDiscountPrice().compareTo(form.getPrice()) >= 0) {
+    private void apply(Product product, ProductData data, Map<String, VariantData> wanted, List<MultipartFile> files) {
+        Category category = categories.findById(data.categoryId()).orElseThrow();
+        Subcategory type = subcategories.findById(data.subcategoryId())
+                .filter(s -> s.getCategory().getId().equals(category.getId()))
+                .orElseThrow(() -> new ShopException("subcategoryId", "Choose a type of this category"));
+        if (data.discountPrice() != null && data.discountPrice().compareTo(data.price()) >= 0) {
             throw new ShopException("discountPrice", "Discount price must be lower than the price");
         }
-        checkWholePieces(type, form.getStock());
-
-        List<String> colours = split("colours", form.getColours(), 40);
-        List<String> sizes = type.hasSizes() ? split("sizes", form.getSizes(), 20) : List.of();
-        List<BigDecimal> lengths = type.soldByYard() ? parseLengths(form.getLengths()) : List.of();
-        if (type.hasSizes() && sizes.isEmpty()) {
-            throw new ShopException("sizes", "Enter at least one size, for example S, M, L");
+        List<BigDecimal> lengths = List.of();
+        if (category.getType().soldByYard()) {
+            lengths = data.lengths() == null ? List.of() : new ArrayList<>(new TreeSet<>(data.lengths()));
+            if (lengths.isEmpty()) {
+                throw new ShopException("lengths", "Enter at least one length in gaj, for example 2.5, 3");
+            }
         }
-        if (type.soldByYard() && lengths.isEmpty()) {
-            throw new ShopException("lengths", "Enter at least one length in gaj, for example 2.5, 3");
+        List<MultipartFile> uploads = files == null ? List.of() : files.stream().filter(f -> !f.isEmpty()).toList();
+        List<String> order = new ArrayList<>(new LinkedHashSet<>(data.images() == null ? List.of() : data.images()));
+        List<String> newNames = IntStream.range(0, uploads.size()).mapToObj(i -> NEW_IMAGE + i).toList();
+        order.removeIf(image -> !newNames.contains(image) && !product.getImages().contains(image));
+        newNames.stream().filter(name -> !order.contains(name)).forEach(order::add);
+        if (order.size() > MAX_IMAGES) {
+            throw new ShopException("images", "A product can have up to " + MAX_IMAGES + " images");
         }
-        if (type.soldByYard() && (form.getFabricType() == null || form.getFabricType().isBlank())) {
-            throw new ShopException("fabricType", "Enter the fabric type, for example Cotton");
-        }
-
-        List<String> images = new ArrayList<>(product.getImages());
-        images.removeAll(form.getRemoveImages());
-        List<MultipartFile> uploads = files == null ? List.of()
-                : files.stream().filter(Objects::nonNull).filter(f -> !f.isEmpty()).toList();
-        if (images.size() + uploads.size() > MAX_IMAGES) {
-            throw new ShopException("removeImages", "A product can have up to " + MAX_IMAGES + " images");
-        }
-        images.addAll(imageStorage.storeAll(uploads));
+        List<String> stored = imageStorage.storeAll(uploads);
+        List<String> images = order.stream()
+                .map(image -> newNames.contains(image) ? stored.get(newNames.indexOf(image)) : image).toList();
 
         product.setCategory(category);
-        product.setName(form.getName().strip());
-        product.setDescription(form.getDescription().strip());
-        product.setPrice(form.getPrice());
-        product.setDiscountPrice(form.getDiscountPrice());
-        product.setStock(form.getStock());
-        product.setFabricType(type.soldByYard() ? form.getFabricType().strip() : null);
-        product.setFeatured(form.isFeatured());
-        product.replaceOptions(colours, sizes, lengths);
-        product.getImages().clear();
-        product.getImages().addAll(images);
-    }
+        product.setSubcategory(type);
+        product.setName(data.name().strip());
+        product.setDescription(data.description().strip());
+        product.setPrice(data.price());
+        product.setDiscountPrice(data.discountPrice());
+        product.setFeatured(data.featured());
+        replace(product.getImages(), images);
+        replace(product.getLengths(), lengths);
 
-    private static void checkWholePieces(ProductType type, BigDecimal stock) {
-        if (!type.soldByYard() && stock.stripTrailingZeros().scale() > 0) {
-            throw new ShopException("stock", "Stock of this product must be a whole number");
-        }
-    }
-
-    private static List<String> split(String field, String text, int maxLength) {
-        if (text == null) {
-            return List.of();
-        }
-        List<String> parts = Arrays.stream(text.split(",")).map(String::strip).filter(s -> !s.isEmpty()).distinct().toList();
-        if (parts.stream().anyMatch(s -> s.length() > maxLength)) {
-            throw new ShopException(field, "Each entry can have up to " + maxLength + " characters");
-        }
-        return parts;
-    }
-
-    private static List<BigDecimal> parseLengths(String text) {
-        List<BigDecimal> lengths = new ArrayList<>();
-        for (String part : split("lengths", text, 10)) {
-            if (!part.matches("\\d{1,2}(\\.\\d{1,2})?") || new BigDecimal(part).signum() == 0) {
-                throw new ShopException("lengths", "Lengths must be numbers above 0 and below 100, for example 2.5, 3");
+        Map<String, ProductVariant> existing = product.getVariants().stream()
+                .collect(Collectors.toMap(v -> key(v.getColour(), v.getSize()), Function.identity()));
+        product.getVariants().removeIf(v -> !wanted.containsKey(key(v.getColour(), v.getSize())));
+        wanted.forEach((key, v) -> {
+            if (existing.containsKey(key)) {
+                existing.get(key).setStock(v.stock());
+            } else {
+                product.getVariants().add(new ProductVariant(product, text(v.colour()), text(v.size()), v.stock()));
             }
-            BigDecimal length = new BigDecimal(part);
-            if (lengths.stream().noneMatch(l -> l.compareTo(length) == 0)) {
-                lengths.add(length);
+        });
+    }
+
+    private static <T> void replace(List<T> list, List<T> values) {
+        if (!list.equals(values)) {
+            list.clear();
+            list.addAll(values);
+        }
+    }
+
+    /** The colour and size rows by key. */
+    private Map<String, VariantData> checkVariants(ProductData data) {
+        ProductType type = categories.findById(data.categoryId())
+                .orElseThrow(() -> new ShopException("categoryId", "Choose a category")).getType();
+        Map<String, VariantData> rows = new LinkedHashMap<>();
+        for (VariantData v : data.variants()) {
+            if (type.hasSizes() == text(v.size()).isEmpty()) {
+                throw new ShopException("variants", type.hasSizes() ? "Every row needs a size" : "This category has no sizes");
+            }
+            if (!type.soldByYard() && v.stock().stripTrailingZeros().scale() > 0) {
+                throw new ShopException("variants", "Stock of this product must be a whole number");
+            }
+            if (rows.put(key(v.colour(), v.size()), v) != null) {
+                throw new ShopException("variants", "The same colour and size is listed twice");
             }
         }
-        return lengths;
+        if (rows.size() > 1 && data.variants().stream().map(v -> text(v.colour()).isEmpty()).distinct().count() > 1) {
+            throw new ShopException("variants", "Give every row a colour, or none of them");
+        }
+        return rows;
+    }
+
+    private static String key(String colour, String size) {
+        return text(colour) + "|" + text(size);
+    }
+
+    private static String text(String value) {
+        return value == null ? "" : value.strip();
     }
 
     private Product find(Long id) {
         return products.findById(id).orElseThrow(() -> new NotFoundException("No product " + id));
-    }
-
-    private Product lock(Long id) {
-        return products.lockAllById(List.of(id)).stream().findFirst()
-                .orElseThrow(() -> new NotFoundException("No product " + id));
     }
 }

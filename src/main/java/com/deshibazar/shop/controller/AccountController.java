@@ -1,100 +1,79 @@
 package com.deshibazar.shop.controller;
 
 import com.deshibazar.shop.config.ShopUser;
-import com.deshibazar.shop.dto.CustomerView;
-import com.deshibazar.shop.dto.PasswordForm;
-import com.deshibazar.shop.dto.ProfileForm;
-import com.deshibazar.shop.dto.RegistrationForm;
-import com.deshibazar.shop.exception.ShopException;
+import com.deshibazar.shop.dto.Requests;
+import com.deshibazar.shop.dto.Views.AddressView;
+import com.deshibazar.shop.dto.Views.SupportView;
+import com.deshibazar.shop.service.AddressService;
+import com.deshibazar.shop.service.ReviewService;
+import com.deshibazar.shop.service.SupportService;
 import com.deshibazar.shop.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.bind.annotation.*;
 
-@Controller
+import java.util.List;
+
+/** Profile, address book, reviews and requests of the signed-in customer. */
+@RestController
+@RequestMapping("/api/account")
 public class AccountController {
 
     private final UserService userService;
+    private final AddressService addressService;
+    private final ReviewService reviewService;
+    private final SupportService supportService;
 
-    public AccountController(UserService userService) {
+    public AccountController(UserService userService, AddressService addressService, ReviewService reviewService,
+                             SupportService supportService) {
         this.userService = userService;
+        this.addressService = addressService;
+        this.reviewService = reviewService;
+        this.supportService = supportService;
     }
 
-    @GetMapping("/login")
-    String login(@AuthenticationPrincipal ShopUser user) {
-        return user == null ? "account/login" : "redirect:/";
+    @PutMapping("/profile")
+    void updateProfile(@Valid @RequestBody Requests.Profile data, @AuthenticationPrincipal ShopUser user) {
+        userService.updateProfile(user.getId(), data);
     }
 
-    @GetMapping("/register")
-    String register(@AuthenticationPrincipal ShopUser user, Model model) {
-        model.addAttribute("registrationForm", new RegistrationForm());
-        return user == null ? "account/register" : "redirect:/";
+    @PutMapping("/password")
+    void changePassword(@Valid @RequestBody Requests.PasswordChange data, @AuthenticationPrincipal ShopUser user) {
+        userService.changePassword(user.getId(), data);
     }
 
-    @PostMapping("/register")
-    String register(@Valid @ModelAttribute RegistrationForm registrationForm, BindingResult result,
-                    RedirectAttributes redirect) {
-        if (!result.hasErrors()) {
-            try {
-                userService.register(registrationForm);
-                redirect.addFlashAttribute("success", "Your account is ready. Please sign in.");
-                return "redirect:/login";
-            } catch (ShopException e) {
-                FormErrors.add(result, e);
-            }
-        }
-        return "account/register";
+    @GetMapping("/addresses")
+    List<AddressView> addresses(@AuthenticationPrincipal ShopUser user) {
+        return addressService.list(user.getId());
     }
 
-    @GetMapping("/profile")
-    String profile(@AuthenticationPrincipal ShopUser user, Model model) {
-        CustomerView customer = userService.get(user.getId());
-        ProfileForm form = new ProfileForm();
-        form.setName(customer.name());
-        form.setPhone(customer.phone());
-        form.setAddress(customer.address());
-        model.addAttribute("profileForm", form);
-        model.addAttribute("passwordForm", new PasswordForm());
-        return "account/profile";
+    @PostMapping("/addresses")
+    AddressView addAddress(@Valid @RequestBody Requests.AddressData data, @AuthenticationPrincipal ShopUser user) {
+        return addressService.add(user.getId(), data);
     }
 
-    @PostMapping("/profile")
-    String updateProfile(@Valid @ModelAttribute ProfileForm profileForm, BindingResult result,
-                         @AuthenticationPrincipal ShopUser user, Model model, RedirectAttributes redirect) {
-        if (result.hasErrors()) {
-            model.addAttribute("passwordForm", new PasswordForm());
-            return "account/profile";
-        }
-        userService.updateProfile(user.getId(), profileForm);
-        user.setDisplayName(profileForm.getName().strip());
-        redirect.addFlashAttribute("success", "Your details were saved");
-        return "redirect:/profile";
+    @PutMapping("/addresses/{id}")
+    AddressView updateAddress(@PathVariable Long id, @Valid @RequestBody Requests.AddressData data, @AuthenticationPrincipal ShopUser user) {
+        return addressService.update(user.getId(), id, data);
     }
 
-    @PostMapping("/profile/password")
-    String changePassword(@Valid @ModelAttribute PasswordForm passwordForm, BindingResult result,
-                          @AuthenticationPrincipal ShopUser user, Model model, RedirectAttributes redirect) {
-        if (!result.hasErrors()) {
-            try {
-                userService.changePassword(user.getId(), passwordForm);
-                redirect.addFlashAttribute("success", "Your password was changed");
-                return "redirect:/profile";
-            } catch (ShopException e) {
-                FormErrors.add(result, e);
-            }
-        }
-        CustomerView customer = userService.get(user.getId());
-        ProfileForm form = new ProfileForm();
-        form.setName(customer.name());
-        form.setPhone(customer.phone());
-        form.setAddress(customer.address());
-        model.addAttribute("profileForm", form);
-        return "account/profile";
+    @DeleteMapping("/addresses/{id}")
+    void deleteAddress(@PathVariable Long id, @AuthenticationPrincipal ShopUser user) {
+        addressService.delete(user.getId(), id);
+    }
+
+    @PutMapping("/reviews/{productId}")
+    void review(@PathVariable Long productId, @Valid @RequestBody Requests.ReviewData data, @AuthenticationPrincipal ShopUser user) {
+        reviewService.save(productId, user.getId(), data);
+    }
+
+    @GetMapping("/support")
+    List<SupportView> support(@AuthenticationPrincipal ShopUser user) {
+        return supportService.listOf(user.getId());
+    }
+
+    @PostMapping("/support")
+    void createSupport(@Valid @RequestBody Requests.Support data, @AuthenticationPrincipal ShopUser user) {
+        supportService.create(user.getId(), data);
     }
 }

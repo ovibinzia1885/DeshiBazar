@@ -12,7 +12,17 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByEmail(String email);
 
+    Optional<User> findByPhone(String phone);
+
+    Optional<User> findByUsername(String username);
+
+    Optional<User> findByGoogleId(String googleId);
+
     boolean existsByEmail(String email);
+
+    boolean existsByPhone(String phone);
+
+    boolean existsByUsername(String username);
 
     long countByRole(Role role);
 

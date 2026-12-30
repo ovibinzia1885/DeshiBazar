@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.Objects;
 
 @Entity
 @Table(name = "cart_items")
@@ -19,14 +18,8 @@ public class CartItem {
     private Cart cart;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "product_id")
-    private Product product;
-
-    @Column(length = 40)
-    private String colour;
-
-    @Column(name = "size_label", length = 20)
-    private String size;
+    @JoinColumn(name = "variant_id")
+    private ProductVariant variant;
 
     @Column(name = "yards", precision = 5, scale = 2)
     private BigDecimal length;
@@ -37,19 +30,15 @@ public class CartItem {
     protected CartItem() {
     }
 
-    public CartItem(Cart cart, Product product, String colour, String size, BigDecimal length, int quantity) {
+    public CartItem(Cart cart, ProductVariant variant, BigDecimal length, int quantity) {
         this.cart = cart;
-        this.product = product;
-        this.colour = colour;
-        this.size = size;
+        this.variant = variant;
         this.length = length;
         this.quantity = quantity;
     }
 
-    public boolean sameChoice(Long productId, String otherColour, String otherSize, BigDecimal otherLength) {
-        return product.getId().equals(productId)
-                && Objects.equals(colour, otherColour)
-                && Objects.equals(size, otherSize)
+    public boolean sameChoice(Long variantId, BigDecimal otherLength) {
+        return variant.getId().equals(variantId)
                 && (length == null ? otherLength == null : otherLength != null && length.compareTo(otherLength) == 0);
     }
 
@@ -63,7 +52,7 @@ public class CartItem {
     }
 
     public BigDecimal unitPrice() {
-        return product.effectivePrice().multiply(stockPerUnit()).setScale(2, RoundingMode.HALF_UP);
+        return variant.getProduct().effectivePrice().multiply(stockPerUnit()).setScale(2, RoundingMode.HALF_UP);
     }
 
     public BigDecimal lineTotal() {
@@ -72,9 +61,7 @@ public class CartItem {
 
     public Long getId() { return id; }
     public Cart getCart() { return cart; }
-    public Product getProduct() { return product; }
-    public String getColour() { return colour; }
-    public String getSize() { return size; }
+    public ProductVariant getVariant() { return variant; }
     public BigDecimal getLength() { return length; }
     public int getQuantity() { return quantity; }
     public void setQuantity(int quantity) { this.quantity = quantity; }

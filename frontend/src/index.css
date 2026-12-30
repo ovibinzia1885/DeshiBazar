@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Hind Siliguri', 'Nirmala UI', sans-serif;
+  --color-brand-50: #eef7f3;
+  --color-brand-100: #d5ebe1;
+  --color-brand-600: #12694c;
+  --color-brand-700: #0c543c;
+  --color-brand-900: #07372a;
+  --color-holud-100: #fff1c9;
+  --color-holud-400: #f7b928;
+  --color-holud-500: #e9a50c;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 6rem;
+  }
+  body {
+    @apply bg-white text-stone-800 antialiased;
+    position: relative;
+  }
+  #root {
+    isolation: isolate;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply text-stone-900 text-balance;
+  }
+  button:not(:disabled),
+  [role='option'] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-600;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

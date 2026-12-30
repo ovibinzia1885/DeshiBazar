@@ -12,32 +12,28 @@ import java.util.List;
 public class ShopUser implements UserDetails {
 
     private final Long id;
-    private final String email;
+    private final String username;
     private final String passwordHash;
     private final String role;
-    private String displayName;
 
     public ShopUser(User user) {
         this.id = user.getId();
-        this.email = user.getEmail();
+        this.username = user.getUsername();
         this.passwordHash = user.getPasswordHash();
         this.role = user.getRole().name();
-        this.displayName = user.getName();
     }
 
     public Long getId() { return id; }
-    public String getDisplayName() { return displayName; }
-    public void setDisplayName(String displayName) { this.displayName = displayName; }
-    public boolean isAdmin() { return role.equals("ADMIN"); }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority("ROLE_" + role));
     }
 
+    /** Empty for a Google user without a password; no password matches that. */
     @Override
-    public String getPassword() { return passwordHash; }
+    public String getPassword() { return passwordHash == null ? "" : passwordHash; }
 
     @Override
-    public String getUsername() { return email; }
+    public String getUsername() { return username; }
 }

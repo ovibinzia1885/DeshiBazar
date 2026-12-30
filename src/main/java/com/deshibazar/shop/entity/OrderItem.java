@@ -21,6 +21,9 @@ public class OrderItem {
     @Column(nullable = false)
     private Long productId;
 
+    /** Null for orders from before stock was kept per colour and size. */
+    private Long variantId;
+
     @Column(nullable = false, length = 150)
     private String productName;
 
@@ -48,8 +51,9 @@ public class OrderItem {
 
     public OrderItem(Order order, CartItem item, String imageUrl, String options) {
         this.order = order;
-        this.productId = item.getProduct().getId();
-        this.productName = item.getProduct().getName();
+        this.productId = item.getVariant().getProduct().getId();
+        this.variantId = item.getVariant().getId();
+        this.productName = item.getVariant().getProduct().getName();
         this.imageUrl = imageUrl;
         this.options = options;
         this.quantity = item.getQuantity();
@@ -61,6 +65,7 @@ public class OrderItem {
     public Long getId() { return id; }
     public Order getOrder() { return order; }
     public Long getProductId() { return productId; }
+    public Long getVariantId() { return variantId; }
     public String getProductName() { return productName; }
     public String getImageUrl() { return imageUrl; }
     public String getOptions() { return options; }

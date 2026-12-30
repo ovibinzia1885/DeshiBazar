@@ -2,13 +2,25 @@ package com.deshibazar.shop.service;
 
 import com.deshibazar.shop.config.ShopProperties;
 import com.deshibazar.shop.exception.ShopException;
+import com.drew.imaging.ImageMetadataReader;
+import com.drew.imaging.ImageProcessingException;
+import com.drew.metadata.MetadataException;
+import com.drew.metadata.exif.ExifIFD0Directory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.geom.AffineTransform;
+import java.awt.image.AffineTransformOp;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -19,12 +31,20 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-/** Stores uploaded JPEG and PNG images under random names. The file content decides the type, not its name. */
+/**
+ * Turns every uploaded photo into the frame of the shop: 1000 x 1250 pixels, upright, as JPEG.
+ * A photo with nearly the right shape is cropped a little. Any other photo is shown completely, and the
+ * space beside it gets the colour of its own edges. Hidden data such as the GPS position is dropped.
+ */
 @Service
 public class ImageStorageService {
 
-    private static final long MAX_BYTES = 5 * 1024 * 1024;
-    private static final int MAX_SIDE = 8000;
+    static final int WIDTH = 1000;
+    static final int HEIGHT = 1250;
+    private static final long MAX_BYTES = 15 * 1024 * 1024;
+    private static final int MAX_SIDE = 12000;
+    /** Up to this share of the photo may be cut off to fill the frame. */
+    private static final double MAX_CROP = 0.12;
 
     private final Path folder;
 
@@ -32,30 +52,52 @@ public class ImageStorageService {
         this.folder = Path.of(properties.uploadDir()).toAbsolutePath().normalize();
     }
 
-    /** Checks all files first, so that nothing is stored when one of them is refused. */
+    /** Prepares all files first, so that nothing is stored when one of them is refused. */
     public List<String> storeAll(List<MultipartFile> files) {
         try {
-            List<byte[]> contents = new ArrayList<>();
-            List<String> names = new ArrayList<>();
+            List<byte[]> frames = new ArrayList<>();
             for (MultipartFile file : files) {
                 if (file.getSize() > MAX_BYTES) {
-                    throw new ShopException("removeImages", "Each image can be up to 5 MB");
+                    throw new ShopException("images", "Each image can be up to 15 MB");
                 }
-                byte[] content = file.getBytes();
-                contents.add(content);
-                names.add(UUID.randomUUID() + extension(content));
+                frames.add(frame(file.getBytes()));
             }
             Files.createDirectories(folder);
-            for (int i = 0; i < names.size(); i++) {
-                Files.write(folder.resolve(names.get(i)), contents.get(i));
+            List<String> urls = new ArrayList<>();
+            for (byte[] frame : frames) {
+                String name = UUID.randomUUID() + ".jpg";
+                Files.write(folder.resolve(name), frame);
+                urls.add("/uploads/" + name);
             }
-            return names.stream().map(name -> "/uploads/" + name).toList();
+            return urls;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
     }
 
-    private static String extension(byte[] content) {
+    static byte[] frame(byte[] content) throws IOException {
+        BufferedImage photo = turnUpright(read(content), orientation(content));
+        double fill = Math.max((double) WIDTH / photo.getWidth(), (double) HEIGHT / photo.getHeight());
+        double fit = Math.min((double) WIDTH / photo.getWidth(), (double) HEIGHT / photo.getHeight());
+        double scale = 1 - fit / fill <= MAX_CROP ? fill : fit;
+        int w = Math.max(1, (int) Math.round(photo.getWidth() * scale));
+        int h = Math.max(1, (int) Math.round(photo.getHeight() * scale));
+
+        BufferedImage result = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = result.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g.setColor(edgeColour(photo));
+        g.fillRect(0, 0, WIDTH, HEIGHT);
+        g.drawImage(photo, (WIDTH - w) / 2, (HEIGHT - h) / 2, w, h, null);
+        g.dispose();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(result, "jpg", out);
+        return out.toByteArray();
+    }
+
+    /** Reads a JPEG or PNG; the content decides, not the file name. Very large photos are read in a smaller size. */
+    private static BufferedImage read(byte[] content) {
         try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(content))) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
             if (readers.hasNext()) {
@@ -63,20 +105,82 @@ public class ImageStorageService {
                 try {
                     reader.setInput(input);
                     String format = reader.getFormatName().toLowerCase(Locale.ROOT);
-                    boolean sizeOk = reader.getWidth(0) <= MAX_SIDE && reader.getHeight(0) <= MAX_SIDE;
-                    if (sizeOk && format.equals("png")) {
-                        return ".png";
-                    }
-                    if (sizeOk && (format.equals("jpeg") || format.equals("jpg"))) {
-                        return ".jpg";
+                    int width = reader.getWidth(0);
+                    int height = reader.getHeight(0);
+                    if (List.of("png", "jpeg", "jpg").contains(format) && Math.max(width, height) <= MAX_SIDE) {
+                        int step = Math.max(1, Math.min(width, height) / (HEIGHT * 2));
+                        ImageReadParam param = reader.getDefaultReadParam();
+                        param.setSourceSubsampling(step, step, 0, 0);
+                        return onWhite(reader.read(0, param));
                     }
                 } finally {
                     reader.dispose();
                 }
             }
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             // Not a readable image; refused below.
         }
-        throw new ShopException("removeImages", "Images must be JPEG or PNG files, up to 8000 pixels wide and high");
+        throw new ShopException("images", "Images must be JPEG or PNG files, up to 12000 pixels wide and high");
+    }
+
+    private static BufferedImage onWhite(BufferedImage image) {
+        BufferedImage rgb = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = rgb.createGraphics();
+        g.drawImage(image, 0, 0, Color.WHITE, null);
+        g.dispose();
+        return rgb;
+    }
+
+    /** Phones store photos sideways and add how to turn them. */
+    private static int orientation(byte[] content) {
+        try {
+            ExifIFD0Directory exif = ImageMetadataReader.readMetadata(new ByteArrayInputStream(content))
+                    .getFirstDirectoryOfType(ExifIFD0Directory.class);
+            return exif != null && exif.containsTag(ExifIFD0Directory.TAG_ORIENTATION)
+                    ? exif.getInt(ExifIFD0Directory.TAG_ORIENTATION) : 1;
+        } catch (ImageProcessingException | IOException | MetadataException e) {
+            return 1;
+        }
+    }
+
+    static BufferedImage turnUpright(BufferedImage image, int orientation) {
+        int w = image.getWidth();
+        int h = image.getHeight();
+        AffineTransform t = switch (orientation) {
+            case 2 -> new AffineTransform(-1, 0, 0, 1, w, 0);
+            case 3 -> new AffineTransform(-1, 0, 0, -1, w, h);
+            case 4 -> new AffineTransform(1, 0, 0, -1, 0, h);
+            case 5 -> new AffineTransform(0, 1, 1, 0, 0, 0);
+            case 6 -> new AffineTransform(0, 1, -1, 0, h, 0);
+            case 7 -> new AffineTransform(0, -1, -1, 0, h, w);
+            case 8 -> new AffineTransform(0, -1, 1, 0, 0, w);
+            default -> null;
+        };
+        if (t == null) {
+            return image;
+        }
+        BufferedImage turned = orientation >= 5 ? new BufferedImage(h, w, BufferedImage.TYPE_INT_RGB)
+                : new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        return new AffineTransformOp(t, AffineTransformOp.TYPE_NEAREST_NEIGHBOR).filter(image, turned);
+    }
+
+    private static Color edgeColour(BufferedImage image) {
+        long r = 0;
+        long g = 0;
+        long b = 0;
+        long n = 0;
+        int right = image.getWidth() - 1;
+        int bottom = image.getHeight() - 1;
+        for (int i = 0; i <= 100; i++) {
+            int x = right * i / 100;
+            int y = bottom * i / 100;
+            for (int rgb : new int[]{image.getRGB(x, 0), image.getRGB(x, bottom), image.getRGB(0, y), image.getRGB(right, y)}) {
+                r += rgb >> 16 & 255;
+                g += rgb >> 8 & 255;
+                b += rgb & 255;
+                n++;
+            }
+        }
+        return new Color((int) (r / n), (int) (g / n), (int) (b / n));
     }
 }

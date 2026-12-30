@@ -28,7 +28,14 @@ public class Order {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
-    private PaymentMethod paymentMethod = PaymentMethod.CASH_ON_DELIVERY;
+    private PaymentMethod paymentMethod;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private PaymentStatus paymentStatus = PaymentStatus.UNPAID;
+
+    @Column(length = 40)
+    private String transactionId;
 
     @Column(nullable = false, length = 100)
     private String recipientName;
@@ -36,11 +43,14 @@ public class Order {
     @Column(nullable = false, length = 20)
     private String phone;
 
+    @Column(nullable = false, length = 60)
+    private String district;
+
+    @Column(nullable = false, length = 100)
+    private String area;
+
     @Column(nullable = false, length = 300)
     private String address;
-
-    @Column(nullable = false, length = 60)
-    private String city;
 
     @Column(length = 300)
     private String note;
@@ -50,6 +60,9 @@ public class Order {
 
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal deliveryFee;
+
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal onlineCharge;
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal total;
@@ -64,20 +77,31 @@ public class Order {
     protected Order() {
     }
 
-    public Order(String orderNumber, User user, String recipientName, String phone, String address, String city, String note) {
+    public Order(String orderNumber, User user, PaymentMethod paymentMethod) {
         this.orderNumber = orderNumber;
         this.user = user;
+        this.paymentMethod = paymentMethod;
+    }
+
+    public void deliverTo(String recipientName, String phone, String district, String area, String address, String note) {
         this.recipientName = recipientName;
         this.phone = phone;
+        this.district = district;
+        this.area = area;
         this.address = address;
-        this.city = city;
         this.note = note;
     }
 
-    public void setAmounts(BigDecimal subtotal, BigDecimal deliveryFee) {
+    public void setAmounts(BigDecimal subtotal, BigDecimal deliveryFee, BigDecimal onlineCharge) {
         this.subtotal = subtotal;
         this.deliveryFee = deliveryFee;
-        this.total = subtotal.add(deliveryFee);
+        this.onlineCharge = onlineCharge;
+        this.total = subtotal.add(deliveryFee).add(onlineCharge);
+    }
+
+    public void pay(PaymentStatus newStatus, String newTransactionId) {
+        this.paymentStatus = newStatus;
+        this.transactionId = newTransactionId;
     }
 
     public Long getId() { return id; }
@@ -86,13 +110,18 @@ public class Order {
     public OrderStatus getStatus() { return status; }
     public void setStatus(OrderStatus status) { this.status = status; }
     public PaymentMethod getPaymentMethod() { return paymentMethod; }
+    public PaymentStatus getPaymentStatus() { return paymentStatus; }
+    public void setPaymentStatus(PaymentStatus paymentStatus) { this.paymentStatus = paymentStatus; }
+    public String getTransactionId() { return transactionId; }
     public String getRecipientName() { return recipientName; }
     public String getPhone() { return phone; }
+    public String getDistrict() { return district; }
+    public String getArea() { return area; }
     public String getAddress() { return address; }
-    public String getCity() { return city; }
     public String getNote() { return note; }
     public BigDecimal getSubtotal() { return subtotal; }
     public BigDecimal getDeliveryFee() { return deliveryFee; }
+    public BigDecimal getOnlineCharge() { return onlineCharge; }
     public BigDecimal getTotal() { return total; }
     public Instant getCreatedAt() { return createdAt; }
     public List<OrderItem> getItems() { return items; }

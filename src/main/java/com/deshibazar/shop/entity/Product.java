@@ -28,13 +28,6 @@ public class Product {
     @Column(precision = 10, scale = 2)
     private BigDecimal discountPrice;
 
-    /** Pieces, or yards for fabric. */
-    @Column(nullable = false, precision = 10, scale = 2)
-    private BigDecimal stock;
-
-    @Column(length = 60)
-    private String fabricType;
-
     @Column(nullable = false)
     private boolean featured;
 
@@ -45,23 +38,19 @@ public class Product {
     @JoinColumn(name = "category_id")
     private Category category;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "subcategory_id")
+    private Subcategory subcategory;
+
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
+    private List<ProductVariant> variants = new ArrayList<>();
+
     @ElementCollection
     @CollectionTable(name = "product_images", joinColumns = @JoinColumn(name = "product_id"))
     @OrderColumn(name = "position")
     @Column(name = "url", nullable = false)
     private List<String> images = new ArrayList<>();
-
-    @ElementCollection
-    @CollectionTable(name = "product_colours", joinColumns = @JoinColumn(name = "product_id"))
-    @OrderColumn(name = "position")
-    @Column(name = "colour", nullable = false, length = 40)
-    private List<String> colours = new ArrayList<>();
-
-    @ElementCollection
-    @CollectionTable(name = "product_sizes", joinColumns = @JoinColumn(name = "product_id"))
-    @OrderColumn(name = "position")
-    @Column(name = "size_label", nullable = false, length = 20)
-    private List<String> sizes = new ArrayList<>();
 
     /** Lengths in yards that the customer can choose; fabric only. */
     @ElementCollection
@@ -75,13 +64,9 @@ public class Product {
         return discountPrice != null ? discountPrice : price;
     }
 
-    public void replaceOptions(List<String> newColours, List<String> newSizes, List<BigDecimal> newLengths) {
-        colours.clear();
-        colours.addAll(newColours);
-        sizes.clear();
-        sizes.addAll(newSizes);
-        lengths.clear();
-        lengths.addAll(newLengths);
+    /** The least stock a variant needs before anything of it can be sold. */
+    public BigDecimal smallestAmount() {
+        return lengths.stream().min(BigDecimal::compareTo).orElse(BigDecimal.ONE);
     }
 
     public Long getId() { return id; }
@@ -93,17 +78,14 @@ public class Product {
     public void setPrice(BigDecimal price) { this.price = price; }
     public BigDecimal getDiscountPrice() { return discountPrice; }
     public void setDiscountPrice(BigDecimal discountPrice) { this.discountPrice = discountPrice; }
-    public BigDecimal getStock() { return stock; }
-    public void setStock(BigDecimal stock) { this.stock = stock; }
-    public String getFabricType() { return fabricType; }
-    public void setFabricType(String fabricType) { this.fabricType = fabricType; }
     public boolean isFeatured() { return featured; }
     public void setFeatured(boolean featured) { this.featured = featured; }
     public Instant getCreatedAt() { return createdAt; }
     public Category getCategory() { return category; }
     public void setCategory(Category category) { this.category = category; }
+    public Subcategory getSubcategory() { return subcategory; }
+    public void setSubcategory(Subcategory subcategory) { this.subcategory = subcategory; }
+    public List<ProductVariant> getVariants() { return variants; }
     public List<String> getImages() { return images; }
-    public List<String> getColours() { return colours; }
-    public List<String> getSizes() { return sizes; }
     public List<BigDecimal> getLengths() { return lengths; }
 }
