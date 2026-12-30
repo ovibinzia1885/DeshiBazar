@@ -21,7 +21,8 @@ $bin = Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\initdb.exe' -ErrorAction
     Sort-Object { [int]($_.Directory.Parent.Name -replace '\D') } | Select-Object -First 1 -ExpandProperty DirectoryName
 if (-not $bin) { Write-Host 'Neither Docker nor PostgreSQL was found. See README.md.'; exit 1 }
 $data = Join-Path $root '.localdb'
-$log = Join-Path $data 'server.log'
+# Outside the data folder: an open log file in there delays recovery after a crash by 30 seconds.
+$log = Join-Path $root 'localdb.log'
 
 if (Test-Path "$data\PG_VERSION") {
     $version = (Get-Content "$data\PG_VERSION").Trim()
@@ -46,7 +47,9 @@ if ($LASTEXITCODE -ne 0) {
     # A hidden process of its own, so the database keeps running after this window closes.
     Start-Process "$bin\pg_ctl.exe" -ArgumentList 'start', '-D', "`"$data`"", '-l', "`"$log`"" -WindowStyle Hidden
 }
-for ($i = 0; $i -lt 40; $i++) {
+# After the PC was switched off, the database first repairs itself, which can take a while.
+for ($i = 0; $i -lt 180; $i++) {
+    if ($i -eq 10) { Write-Host 'Waiting for the database...' }
     # Both checks are needed: another server could be answering on this port.
     & "$bin\pg_ctl.exe" status -D $data | Out-Null
     $ours = $LASTEXITCODE -eq 0
