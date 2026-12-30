@@ -35,6 +35,8 @@
 - **Bag** is a new category, because the slider should show bags. Its 4 products and the 2 shirt cloths are samples with
   drawings and invented prices.
 - **Search** finds parts of words in any order, in name, type, category, description and colours in stock.
+- **Home page:** one row per category with its newest products (up to 20) and a scroll bar that is always visible, then
+  all products with page numbers. A row that fits completely has no scroll bar.
 - **Page sizes** are 20, 50 and 100. The page numbers are shown even when everything fits on one page.
 - **Pictures** are saved as 1000 x 1250 JPEG (4:5). A photo with nearly this shape is cropped by up to 12%. Any other photo
   stays complete, and the colours of its edges continue into the free space. The seeded pictures are drawings; they

@@ -3,7 +3,8 @@ import { Ruler, Truck } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Choices } from '../components/Choices'
-import { Price, ProductGrid, ProductImage } from '../components/ProductCard'
+import { Price, ProductImage } from '../components/ProductCard'
+import { ProductRow } from '../components/ScrollRow'
 import { Badge, Button, cx, Notice, notify, notifyError, PageTitle, Quantity, Stars, Waiting } from '../components/ui'
 import { api } from '../lib/api'
 import { paint } from '../lib/colours'
@@ -43,7 +44,7 @@ export function ProductPage() {
         <p className="max-w-prose whitespace-pre-line">{p.description}</p>
       </section>
       <ReviewSection productId={p.id} />
-      {!!related.data?.length && <section><h2 className="mb-5 text-2xl font-bold">You may also like</h2><ProductGrid products={related.data} /></section>}
+      {!!related.data?.length && <section><h2 className="mb-5 text-2xl font-bold">You may also like</h2><ProductRow label="You may also like" products={related.data} /></section>}
     </div>
   )
 }

@@ -1,12 +1,13 @@
-import { useQuery } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { HeroSlider } from '../components/HeroSlider'
 import { ProductGrid } from '../components/ProductCard'
-import { ButtonLink, Waiting } from '../components/ui'
+import { ProductRow } from '../components/ScrollRow'
+import { ButtonLink, ListPager, Waiting } from '../components/ui'
 import { api } from '../lib/api'
 import { useCatalog } from '../lib/queries'
-import type { Home } from '../lib/types'
+import type { Category, Home, Page, ProductCard } from '../lib/types'
 import { AdvisorBox } from './AdvisorPage'
 
 export function HomePage() {
@@ -32,15 +33,43 @@ export function HomePage() {
         </div>
       </section>
 
-      <section>
-        <div className="mb-5 flex items-center justify-between gap-4">
-          <h2 className="text-2xl font-bold">Featured products</h2>
-          <ButtonLink look="quiet" to="/products">See all</ButtonLink>
-        </div>
-        <ProductGrid products={home.data.featured} />
-      </section>
+      {catalog?.categories.map((c) => <CategoryRow key={c.id} category={c} />)}
 
       <AdvisorBox />
+
+      <AllProducts />
     </div>
+  )
+}
+
+/** The newest products of one category. "See all" has the rest. */
+function CategoryRow({ category: c }: { category: Category }) {
+  const { data } = useQuery({ queryKey: ['products', 'row', c.slug], queryFn: () => api<Page<ProductCard>>(`/products?category=${c.slug}`) })
+  if (!data?.total) return null
+  return (
+    <section>
+      <div className="mb-5 flex items-center justify-between gap-4">
+        <h2 className="text-2xl font-bold">{c.name}</h2>
+        <ButtonLink look="quiet" to={`/products?category=${c.slug}`}>See all {data.total}</ButtonLink>
+      </div>
+      <ProductRow label={c.name} products={data.items} />
+    </section>
+  )
+}
+
+function AllProducts() {
+  const [page, setPage] = useState(0)
+  const top = useRef<HTMLElement>(null)
+  const products = useQuery({ queryKey: ['products', 'home', page], queryFn: () => api<Page<ProductCard>>(`/products?page=${page}`), placeholderData: keepPreviousData })
+  return (
+    <section ref={top}>
+      <h2 className="mb-5 text-2xl font-bold">All products</h2>
+      {!products.data ? <Waiting query={products} /> : (
+        <div className="space-y-8">
+          <div className={products.isPlaceholderData ? 'opacity-50' : ''}><ProductGrid products={products.data.items} /></div>
+          <ListPager list={products.data} onChange={(p) => { setPage(p); top.current?.scrollIntoView() }} />
+        </div>
+      )}
+    </section>
   )
 }
