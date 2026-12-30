@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, ImagePlus, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { Button, Card, cx, FormMessage, Input, notify, PageTitle, Select, Textarea, useSubmit, Waiting } from '../components/ui'
+import { Badge, Button, Card, cx, FormMessage, Input, notify, PageTitle, Select, Textarea, useSubmit, Waiting } from '../components/ui'
 import { api } from '../lib/api'
 import { paint } from '../lib/colours'
 import { useCatalog } from '../lib/queries'
@@ -114,11 +114,11 @@ function Photos({ photos, setPhotos, error }: { photos: Photo[]; setPhotos: (pho
       <p className="mb-4 max-w-prose text-stone-600">Upload any photo, also straight from your phone. We turn it upright and fit it into the frame of the shop. The first picture is the main one.</p>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 xl:grid-cols-6">
         {photos.map((p, i) => (
-          <figure key={p.key} className="rounded-xl border border-stone-200 p-2">
+          <figure key={p.key} className="relative rounded-xl border border-stone-200 p-2">
             <img src={p.url} alt={`Picture ${i + 1}`} className="aspect-4/5 w-full rounded-lg bg-stone-100 object-contain" />
+            {i === 0 && <span className="absolute top-3 left-3"><Badge tone="green">Main</Badge></span>}
             <figcaption className="mt-1 flex items-center justify-between">
               <button type="button" className={tool} aria-label={`Move picture ${i + 1} left`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowLeft className="size-4" aria-hidden /></button>
-              <span className="text-sm font-semibold">{i === 0 ? 'Main' : i + 1}</span>
               <button type="button" className={tool} aria-label={`Move picture ${i + 1} right`} disabled={i === photos.length - 1} onClick={() => move(i, 1)}><ArrowRight className="size-4" aria-hidden /></button>
               <button type="button" className={tool} aria-label={`Remove picture ${i + 1}`} onClick={() => setPhotos(photos.filter((x) => x !== p))}><Trash2 className="size-4" aria-hidden /></button>
             </figcaption>
@@ -159,7 +159,7 @@ function Stock({ rows, setRows, sizes, isFabric, error }: { rows: Row[]; setRows
         <Button look="outline" onClick={addColours}><Plus className="size-5" aria-hidden />Add</Button>
       </div>
       {rows.length > 0 && (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full max-w-3xl text-left [&_td]:py-1 [&_td]:pr-3">
             <thead><tr className="text-sm text-stone-600"><th scope="col" className="pb-2">Colour</th>{sizes && <th scope="col" className="pb-2">Size</th>}<th scope="col" className="pb-2">Stock</th><th><span className="sr-only">Remove</span></th></tr></thead>
             <tbody>

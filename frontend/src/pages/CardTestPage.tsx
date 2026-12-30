@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CreditCard } from 'lucide-react'
-import { Navigate, useNavigate, useParams } from 'react-router'
+import { Navigate, useParams } from 'react-router'
 import { Button, ButtonLink, Card, FormMessage, Notice, PageTitle, useSubmit, Waiting } from '../components/ui'
 import { api } from '../lib/api'
 import { taka } from '../lib/format'
@@ -10,12 +10,11 @@ import type { Order } from '../lib/types'
 /** Stands in for the page of a payment provider. It never asks for card data. */
 export function CardTestPage() {
   const number = useParams().number!
-  const navigate = useNavigate()
   const client = useQueryClient()
   const order = useQuery(orderQuery(number))
   const form = useSubmit()
   if (!order.data) return <Waiting query={order} />
-  if (order.data.paymentMethod.value !== 'BANK_CARD' || order.data.paymentStatus.value !== 'UNPAID') return <Navigate replace to={`/orders/${number}`} />
+  if (order.data.paymentMethod.value !== 'BANK_CARD' || order.data.paymentStatus.value !== 'UNPAID') return <Navigate replace to={`/orders/${number}${order.data.paymentStatus.value === 'PAID' ? '?placed=1' : ''}`} />
   return (
     <div className="mx-auto max-w-lg space-y-5">
       <PageTitle>Card payment</PageTitle>
@@ -26,9 +25,8 @@ export function CardTestPage() {
         <FormMessage>{form.message}</FormMessage>
         <div className="mt-4 grid gap-3">
           <Button busy={form.busy} onClick={() => form.run(async () => {
-            const paid = await api<Order>(`/orders/${number}/test-card-payment`, 'POST', { success: true })
-            navigate(`/orders/${number}?placed=1`, { replace: true })
-            client.setQueryData(orderQuery(number).queryKey, paid)
+            // A paid order leaves this page by itself.
+            client.setQueryData(orderQuery(number).queryKey, await api<Order>(`/orders/${number}/test-card-payment`, 'POST', { success: true }))
           })}>Test: payment works</Button>
           <ButtonLink look="outline" to={`/orders/${number}?payment=failed`}>Test: payment fails</ButtonLink>
         </div>

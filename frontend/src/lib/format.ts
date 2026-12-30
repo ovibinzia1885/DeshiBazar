@@ -8,9 +8,9 @@ export const dayAndTime = (iso: string) => dateTime.format(new Date(iso))
 export const discountPercent = (p: { price: number; discountPrice: number | null }) =>
   p.discountPrice === null ? 0 : Math.round(100 - (p.discountPrice * 100) / p.price)
 
-/** The same rounding as the backend: exact to the poisha, half up. */
+/** The same rounding as the backend: whole taka, half up. */
 export const onlineCharge = (subtotal: number, percent: number) =>
-  Math.floor((Math.round(subtotal * 100) * Math.round(percent * 100) + 5000) / 10000) / 100
+  Math.floor((Math.round(subtotal * 100) * Math.round(percent * 100) + 500000) / 1000000)
 
 /** Adds amounts without the small errors of decimal numbers. */
 export const sum = (...amounts: number[]) => amounts.reduce((total, a) => total + Math.round(a * 100), 0) / 100

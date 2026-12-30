@@ -82,7 +82,7 @@ export function Select({ label, hint, error, className, hideLabel, options, valu
       {...(value === undefined ? { defaultValue: defaultValue || null } : { value: value || null })}
       onValueChange={(v) => onChange?.(v ?? '')}>
       <BaseSelect.Trigger aria-label={hideLabel ? label : undefined}
-        className={cx(CONTROL, 'flex items-center justify-between gap-2 text-left data-disabled:opacity-50', hideLabel && className)}>
+        className={cx(CONTROL, 'flex items-center justify-between gap-2 text-left data-disabled:opacity-50')}>
         <BaseSelect.Value className="truncate data-placeholder:text-stone-400" placeholder={placeholder} />
         <BaseSelect.Icon><ChevronDown className="size-4 text-stone-500" aria-hidden /></BaseSelect.Icon>
       </BaseSelect.Trigger>
@@ -101,7 +101,7 @@ export function Select({ label, hint, error, className, hideLabel, options, valu
       </BaseSelect.Portal>
     </BaseSelect.Root>
   )
-  return hideLabel ? select : <Wrapper {...{ label, hint, error, className }} nativeLabel={false}>{select}</Wrapper>
+  return hideLabel ? <div className={className}>{select}</div> : <Wrapper {...{ label, hint, error, className }} nativeLabel={false}>{select}</Wrapper>
 }
 
 export function Quantity({ value, onChange, max = 20, label, disabled }:
@@ -186,7 +186,7 @@ function ToastList() {
   return Toast.useToastManager().toasts.map((t) => (
     <Toast.Root key={t.id} toast={t}
       className={cx('flex items-center gap-3 rounded-lg px-4 py-3 text-white shadow-lg transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0', t.type === 'error' ? 'bg-red-800' : 'bg-brand-900')}>
-      <Toast.Title className="flex-1 font-medium" />
+      <Toast.Title className="flex-1 font-medium text-white" />
       <Toast.Close aria-label="Close" className="-mr-2 grid size-9 place-items-center rounded-md hover:bg-white/15"><X className="size-4" aria-hidden /></Toast.Close>
     </Toast.Root>
   ))
@@ -266,16 +266,17 @@ export function Waiting({ query }: { query: { error: Error | null; refetch: () =
   if (!query.error) return <Loading />
   const missing = query.error instanceof ApiError && query.error.status === 404
   return (
-    <Empty title={missing ? 'We could not find this page' : 'This could not be loaded'} text={missing ? 'It may have been removed.' : query.error.message}>
+    <Empty page={missing} title={missing ? 'We could not find this page' : 'This could not be loaded'} text={missing ? 'It may have been removed.' : query.error.message}>
       {missing ? <ButtonLink to="/products">See all products</ButtonLink> : <Button onClick={() => query.refetch()}>Try again</Button>}
     </Empty>
   )
 }
 
-export function Empty({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
+/** With page it stands for the whole page, and its title is the title of the page. */
+export function Empty({ title, text, children, page }: { title: string; text?: string; children?: ReactNode; page?: boolean }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-xl bg-stone-50 px-6 py-14 text-center">
-      <h2 className="text-xl font-bold">{title}</h2>
+      {page ? <PageTitle>{title}</PageTitle> : <h2 className="text-xl font-bold">{title}</h2>}
       {text && <p className="max-w-prose text-stone-600">{text}</p>}
       {children && <div className="mt-2 flex flex-wrap justify-center gap-3">{children}</div>}
     </div>

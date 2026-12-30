@@ -20,20 +20,22 @@ export function ProductPage() {
   const p = product.data
   return (
     <div className="space-y-12">
-      <nav aria-label="You are here" className="-mb-8 text-sm text-stone-600">
-        <Link to="/products" className="hover:underline">All products</Link> / <Link to={`/products?category=${p.categorySlug}`} className="hover:underline">{p.categoryName}</Link>
-        {p.subcategoryName && <> / <Link to={`/products?category=${p.categorySlug}&type=${p.subcategoryId}`} className="hover:underline">{p.subcategoryName}</Link></>}
-      </nav>
-      <div className="grid gap-8 md:grid-cols-2 lg:gap-14">
-        <Gallery key={'g' + p.id} images={p.images} name={p.name} />
-        <div className="space-y-6">
-          <div className="space-y-2">
-            <PageTitle>{p.name}</PageTitle>
-            <a href="#reviews" className="inline-block hover:underline">{p.reviews > 0 ? <Stars rating={p.rating} reviews={p.reviews} /> : <span className="text-sm text-stone-600">No reviews yet</span>}</a>
-            <Price product={{ ...p, byYard: p.type === 'FABRIC' }} large />
+      <div className="space-y-4">
+        <nav aria-label="You are here" className="text-sm text-stone-600">
+          <Link to="/products" className="hover:underline">All products</Link> / <Link to={`/products?category=${p.categorySlug}`} className="hover:underline">{p.categoryName}</Link>
+          {p.subcategoryName && <> / <Link to={`/products?category=${p.categorySlug}&type=${p.subcategoryId}`} className="hover:underline">{p.subcategoryName}</Link></>}
+        </nav>
+        <div className="grid gap-8 md:grid-cols-2 lg:gap-14">
+          <Gallery key={'g' + p.id} images={p.images} name={p.name} />
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <PageTitle>{p.name}</PageTitle>
+              <a href="#reviews" className="inline-block hover:underline">{p.reviews > 0 ? <Stars rating={p.rating} reviews={p.reviews} /> : <span className="text-sm text-stone-600">No reviews yet</span>}</a>
+              <Price product={{ ...p, byYard: p.type === 'FABRIC' }} large />
+            </div>
+            <BuyBox key={p.id} product={p} />
+            <DeliveryNote />
           </div>
-          <BuyBox key={p.id} product={p} />
-          <DeliveryNote />
         </div>
       </div>
       <section className="rounded-xl border border-stone-200 bg-stone-50 p-6">

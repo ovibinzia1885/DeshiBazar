@@ -51,9 +51,10 @@ public class ShopSettings {
         return "Dhaka".equals(district) ? deliveryInsideDhaka : deliveryOutsideDhaka;
     }
 
+    /** In whole taka, so that customers can send the exact total. */
     public BigDecimal onlineCharge(PaymentMethod method, BigDecimal subtotal) {
         return method.isOnline() ? subtotal.multiply(onlineChargePercent)
-                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP) : BigDecimal.ZERO;
     }
 
     /** The number customers send money to, or null when the method does not use one or is not set up. */

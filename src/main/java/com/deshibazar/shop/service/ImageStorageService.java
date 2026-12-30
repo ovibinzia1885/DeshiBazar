@@ -34,7 +34,7 @@ import java.util.UUID;
 /**
  * Turns every uploaded photo into the frame of the shop: 1000 x 1250 pixels, upright, as JPEG.
  * A photo with nearly the right shape is cropped a little. Any other photo is shown completely, and the
- * space beside it gets the colour of its own edges. Hidden data such as the GPS position is dropped.
+ * colours along its edges continue into the space beside it, so that the border is hard to see. Hidden data such as the GPS position is dropped.
  */
 @Service
 public class ImageStorageService {
@@ -87,9 +87,18 @@ public class ImageStorageService {
         Graphics2D g = result.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
         g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-        g.setColor(edgeColour(photo));
-        g.fillRect(0, 0, WIDTH, HEIGHT);
-        g.drawImage(photo, (WIDTH - w) / 2, (HEIGHT - h) / 2, w, h, null);
+        int left = (WIDTH - w) / 2;
+        int top = (HEIGHT - h) / 2;
+        // One pixel of overlap hides rounding gaps.
+        if (top > 0) {
+            g.drawImage(edge(photo, true, true), 0, 0, WIDTH, top + 1, null);
+            g.drawImage(edge(photo, true, false), 0, top + h - 1, WIDTH, HEIGHT - top - h + 1, null);
+        }
+        if (left > 0) {
+            g.drawImage(edge(photo, false, true), 0, 0, left + 1, HEIGHT, null);
+            g.drawImage(edge(photo, false, false), left + w - 1, 0, WIDTH - left - w + 1, HEIGHT, null);
+        }
+        g.drawImage(photo, left, top, w, h, null);
         g.dispose();
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ImageIO.write(result, "jpg", out);
@@ -164,23 +173,33 @@ public class ImageStorageService {
         return new AffineTransformOp(t, AffineTransformOp.TYPE_NEAREST_NEIGHBOR).filter(image, turned);
     }
 
-    private static Color edgeColour(BufferedImage image) {
-        long r = 0;
-        long g = 0;
-        long b = 0;
-        long n = 0;
-        int right = image.getWidth() - 1;
-        int bottom = image.getHeight() - 1;
-        for (int i = 0; i <= 100; i++) {
-            int x = right * i / 100;
-            int y = bottom * i / 100;
-            for (int rgb : new int[]{image.getRGB(x, 0), image.getRGB(x, bottom), image.getRGB(0, y), image.getRGB(right, y)}) {
-                r += rgb >> 16 & 255;
-                g += rgb >> 8 & 255;
-                b += rgb & 255;
-                n++;
+    /** The colours along one edge of the photo as a tiny image, which becomes a soft gradient when it is enlarged. */
+    private static BufferedImage edge(BufferedImage photo, boolean horizontal, boolean first) {
+        int parts = 8;
+        int length = horizontal ? photo.getWidth() : photo.getHeight();
+        int across = horizontal ? photo.getHeight() : photo.getWidth();
+        int depth = Math.max(1, across / 100);
+        int from = first ? 0 : across - depth;
+        BufferedImage result = horizontal ? new BufferedImage(parts, 1, BufferedImage.TYPE_INT_RGB)
+                : new BufferedImage(1, parts, BufferedImage.TYPE_INT_RGB);
+        for (int part = 0; part < parts; part++) {
+            int start = Math.min(length - 1, length * part / parts);
+            int end = Math.max(start + 1, length * (part + 1) / parts);
+            long r = 0;
+            long g = 0;
+            long b = 0;
+            long n = 0;
+            for (int i = start; i < end; i++) {
+                for (int d = from; d < from + depth; d++) {
+                    int rgb = horizontal ? photo.getRGB(i, d) : photo.getRGB(d, i);
+                    r += rgb >> 16 & 255;
+                    g += rgb >> 8 & 255;
+                    b += rgb & 255;
+                    n++;
+                }
             }
+            result.setRGB(horizontal ? part : 0, horizontal ? 0 : part, new Color((int) (r / n), (int) (g / n), (int) (b / n)).getRGB());
         }
-        return new Color((int) (r / n), (int) (g / n), (int) (b / n));
+        return result;
     }
 }

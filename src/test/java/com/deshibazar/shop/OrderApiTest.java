@@ -91,7 +91,7 @@ class OrderApiTest extends ApiTestBase {
         ApiClient customer = customer();
         JsonNode wallet = firstProduct("wallet");
         double subtotal = customer.post("/cart", map("variantId", firstVariant(wallet), "quantity", 1), 200).get("subtotal").asDouble();
-        double charge = Math.floor(subtotal * 1.85 + 0.5) / 100;
+        double charge = Math.floor(subtotal * 1.85 / 100 + 0.5);
         JsonNode order = customer.post("/orders", checkout(customer, "BANK_CARD", null, Math.round((subtotal + 70 + charge) * 100) / 100.0), 201);
         assertThat(order.get("onlineCharge").asDouble()).isEqualTo(charge);
         String pay = "/orders/" + order.get("orderNumber").asText() + "/test-card-payment";

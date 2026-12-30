@@ -44,7 +44,8 @@
         </resources>
         <plugins>
             <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>
-            <!-- Builds the React frontend with its own copy of Node in frontend/node. Skip with -DskipFrontend=true -->
+            <!-- Builds the React frontend with its own copy of Node in frontend/node. Skip with -DskipFrontend=true.
+                 "m2e ignore" keeps VS Code from running it in the background. -->
             <plugin>
                 <groupId>com.github.eirslett</groupId>
                 <artifactId>frontend-maven-plugin</artifactId>
@@ -55,9 +56,9 @@
                     <skip>${skipFrontend}</skip>
                 </configuration>
                 <executions>
-                    <execution><id>node</id><goals><goal>install-node-and-npm</goal></goals></execution>
-                    <execution><id>install</id><goals><goal>npm</goal></goals><configuration><arguments>ci --no-fund --no-audit</arguments></configuration></execution>
-                    <execution><id>build</id><goals><goal>npm</goal></goals><configuration><arguments>run build</arguments></configuration></execution>
+                    <execution><?m2e ignore?><id>node</id><goals><goal>install-node-and-npm</goal></goals></execution>
+                    <execution><?m2e ignore?><id>install</id><goals><goal>npm</goal></goals><configuration><arguments>install --no-fund --no-audit</arguments></configuration></execution>
+                    <execution><?m2e ignore?><id>build</id><goals><goal>npm</goal></goals><configuration><arguments>run build</arguments></configuration></execution>
                 </executions>
             </plugin>
         </plugins>

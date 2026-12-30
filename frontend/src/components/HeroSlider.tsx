@@ -29,7 +29,7 @@ export function HeroSlider({ slides }: { slides: ProductCard[] }) {
 
   const control = 'grid size-11 place-items-center rounded-lg border border-white/40 hover:bg-white/15'
   return (
-    <section aria-label="Featured panjabi" className="grid items-center gap-8 overflow-hidden rounded-2xl bg-brand-900 p-6 text-white sm:p-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <section aria-label="Featured panjabi" className="grid grid-cols-1 items-center gap-8 overflow-hidden rounded-2xl bg-brand-900 p-6 text-white sm:p-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <div>
         <h1 className="text-4xl leading-tight font-bold text-white sm:text-5xl">Panjabi for every occasion</h1>
         <p className="mt-4 max-w-md text-lg text-brand-100">Eid, holud, wedding, office or madrasa. Pick your size and colour, and we deliver it to your door.</p>
@@ -48,7 +48,7 @@ export function HeroSlider({ slides }: { slides: ProductCard[] }) {
         )}
       </div>
       <ul ref={track} onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}
-        className="-mr-6 flex snap-x snap-mandatory gap-4 overflow-x-auto pr-6 [scrollbar-width:none] sm:-mr-10 sm:pr-10">
+        className="-mr-6 flex snap-x snap-mandatory gap-4 relative overflow-x-auto pr-6 [scrollbar-width:none] sm:-mr-10 sm:pr-10">
         {slides.map((p, i) => (
           <li key={p.id} className="w-[70%] shrink-0 snap-start sm:w-[42%]">
             <Link to={`/product/${p.id}`} className="block rounded-xl bg-white p-3 text-stone-900 -outline-offset-4">
