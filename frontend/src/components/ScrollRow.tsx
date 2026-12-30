@@ -18,12 +18,14 @@ export function ScrollRow({ label, listRef, dark, children }: { label: string; l
   )
 }
 
-/** Shows 2 whole products on a phone and up to 5 on a large screen. */
+/** Shows 2 whole products on a phone and up to 5 on a large screen. A row of 4 or 5 products shows one less
+    than it has, so that it can always be scrolled. */
 export function ProductRow({ label, products }: { label: string; products: Product[] }) {
+  const wide = products.length <= 4 ? '' : products.length === 5 ? 'lg:w-[calc((100%-3rem)/4)]' : 'lg:w-[calc((100%-3rem)/4)] xl:w-[calc((100%-4rem)/5)]'
   return (
     <ScrollRow label={label}>
       {products.map((p) => (
-        <li key={p.id} className="grid w-[calc((100%-1rem)/2)] shrink-0 snap-start md:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-3rem)/4)] xl:w-[calc((100%-4rem)/5)]">
+        <li key={p.id} className={cx('grid w-[calc((100%-1rem)/2)] shrink-0 snap-start md:w-[calc((100%-2rem)/3)]', wide)}>
           <ProductCard product={p} />
         </li>
       ))}

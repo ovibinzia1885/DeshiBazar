@@ -36,7 +36,8 @@
   drawings and invented prices.
 - **Search** finds parts of words in any order, in name, type, category, description and colours in stock.
 - **Home page:** one row per category with its newest products (up to 20) and a scroll bar that is always visible, then
-  all products with page numbers. A row that fits completely has no scroll bar.
+  all products with page numbers. A row of 4 or 5 products shows one less than it has, so that
+  it can be scrolled. A row of up to 3 products that fits completely has no scroll bar.
 - **Category pages** (Panjabi, Than Kapor, Wallet, Belt, Bag) show one row with a scroll bar and 6 products per page,
   because a category has only 8 to 10 products now. 20, 50 and 100 can be chosen too.
 - **Page sizes** elsewhere are 20, 50 and 100. The page numbers are shown even when everything fits on one page.
