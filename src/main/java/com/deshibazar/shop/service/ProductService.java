@@ -1,5 +1,8 @@
 package com.deshibazar.shop.service;
 
+import jakarta.persistence.criteria.Subquery;
+import jakarta.persistence.criteria.Root;
+import java.util.Arrays;
 import com.deshibazar.shop.dto.Requests.ProductData;
 import com.deshibazar.shop.dto.Requests.VariantData;
 import com.deshibazar.shop.dto.Views.*;
@@ -34,6 +37,7 @@ public class ProductService {
 
     public static final String NO_IMAGE = "/images/no-image.svg";
     public static final List<Integer> PAGE_SIZES = List.of(20, 50, 100);
+    private static final List<ProductType> SLIDER_TYPES = List.of(ProductType.PANJABI, ProductType.WALLET, ProductType.BAG);
     private static final int MAX_IMAGES = 8;
     /** "new:0" in the list of images stands for the first uploaded file. */
     private static final String NEW_IMAGE = "new:";
@@ -70,13 +74,20 @@ public class ProductService {
 
     public HomeView home() {
         List<ProductCard> featured = cards(products.findTop10ByFeaturedTrueOrderByIdDesc());
-        return new HomeView(cards(products.findTop6ByFeaturedTrueAndCategoryTypeOrderByIdDesc(ProductType.PANJABI)), featured);
+        return new HomeView(cards(slides()), featured);
     }
 
     public PageView<ProductCard> search(Filter filter, int page, int size) {
         int pageSize = PAGE_SIZES.contains(size) ? size : PAGE_SIZES.getFirst();
         Page<Product> found = products.findAll(matching(filter), PageRequest.of(Math.max(page, 0), pageSize));
         return new PageView<>(cards(found.getContent()), found.getNumber(), pageSize, found.getTotalElements(), found.getTotalPages());
+    }
+
+    /** A panjabi, a wallet, a bag, the next panjabi and so on. */
+    private List<Product> slides() {
+        List<List<Product>> perType = SLIDER_TYPES.stream().map(products::findTop4ByFeaturedTrueAndCategoryTypeOrderByIdDesc).toList();
+        return IntStream.range(0, 4).boxed()
+                .flatMap(i -> perType.stream().filter(list -> i < list.size()).map(list -> list.get(i))).toList();
     }
 
     public ProductDetail get(Long id) {
@@ -86,7 +97,7 @@ public class ProductService {
         return new ProductDetail(id, p.getName(), p.getDescription(), p.getPrice(), p.getDiscountPrice(), p.effectivePrice(),
                 p.isFeatured(), p.getCategory().getType(), p.getCategory().getId(), p.getCategory().getName(), p.getCategory().getSlug(),
                 type == null ? null : type.getId(), type == null ? null : type.getName(), List.copyOf(p.getImages()),
-                p.getLengths().stream().map(ProductService::plain).toList(),
+                p.getLengths().stream().sorted().map(ProductService::plain).toList(),
                 p.getVariants().stream().map(v -> new VariantView(v.getId(), v.getColour(), v.getSize(), plain(v.getStock()))).toList(),
                 rating == null ? 0 : rating.getAverage(), rating == null ? 0 : rating.getCount());
     }
@@ -148,14 +159,21 @@ public class ProductService {
             if (filter.type() != null) {
                 where.add(cb.equal(root.get("subcategory").get("id"), filter.type()));
             }
-            if (filter.q() != null && !filter.q().isBlank()) {
-                String text = filter.q().strip().toLowerCase(Locale.ROOT)
-                        .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-                String pattern = "%" + text + "%";
-                where.add(cb.or(cb.like(cb.lower(root.get("name")), pattern, '\\'),
-                        cb.like(cb.lower(root.get("description")), pattern, '\\'),
-                        cb.like(cb.lower(root.join("subcategory", JoinType.LEFT).get("name")), pattern, '\\'),
-                        cb.like(cb.lower(root.get("category").get("name")), pattern, '\\')));
+            List<String> words = filter.q() == null ? List.of() : Arrays.stream(filter.q().toLowerCase(Locale.ROOT).split("\\s+"))
+                    .filter(w -> !w.isEmpty()).distinct().limit(8).map(ProductService::contains).toList();
+            if (!words.isEmpty()) {
+                Expression<String> name = cb.lower(root.get("name"));
+                Expression<String> type = cb.lower(root.join("subcategory", JoinType.LEFT).get("name"));
+                // Every word must be a part of something, in any order: "blu pan" finds the Royal Blue Panjabi.
+                for (String word : words) {
+                    Subquery<Long> colour = query.subquery(Long.class);
+                    Root<ProductVariant> variant = colour.from(ProductVariant.class);
+                    colour.select(variant.get("id")).where(cb.equal(variant.get("product"), root),
+                            cb.greaterThan(variant.get("stock"), BigDecimal.ZERO), cb.like(cb.lower(variant.get("colour")), word, '\\'));
+                    where.add(cb.or(cb.like(name, word, '\\'), cb.like(type, word, '\\'),
+                            cb.like(cb.lower(root.get("category").get("name")), word, '\\'),
+                            cb.like(cb.lower(root.get("description")), word, '\\'), cb.exists(colour)));
+                }
             }
             if (filter.min() != null) {
                 where.add(cb.greaterThanOrEqualTo(price, filter.min()));
@@ -174,6 +192,11 @@ public class ProductService {
             }
             return cb.and(where.toArray(Predicate[]::new));
         };
+    }
+
+    /** The LIKE pattern for a text that contains the word. */
+    private static String contains(String word) {
+        return "%" + word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
     }
 
     // ---- Admin ----

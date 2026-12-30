@@ -32,7 +32,7 @@ function Header() {
   const count = session.data?.cartCount ?? 0
   return (
     <header className="sticky top-0 z-30 border-b border-stone-200 bg-white">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 px-4 pt-2 sm:px-6 lg:flex-nowrap">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-0 px-4 pt-2 sm:gap-x-4 sm:px-6 lg:flex-nowrap">
         <MobileMenu categories={categories} />
         <Link to="/" className="flex min-h-11 items-center text-2xl font-bold text-brand-700">Deshi<span className="text-holud-500">Bazar</span></Link>
         <SearchBox className="order-last w-full pb-2 lg:order-none lg:mx-auto lg:max-w-xl lg:pb-0" />
@@ -60,7 +60,7 @@ function SearchBox({ className }: { className?: string }) {
       const text = String(new FormData(e.currentTarget).get('q')).trim()
       navigate(text ? `/products?q=${encodeURIComponent(text)}` : '/products')
     }}>
-      <input name="q" type="search" defaultValue={q} aria-label="Search products" placeholder="Search panjabi, silk, wallet…"
+      <input name="q" type="search" defaultValue={q} aria-label="Search products" placeholder="Search panjabi, silk, wallet, bag…"
         className="min-h-11 w-full rounded-lg border border-stone-300 bg-stone-50 pr-12 pl-4 placeholder:text-stone-500 focus:bg-white focus:outline-2 focus:outline-brand-600" />
       <button type="submit" aria-label="Search" className="absolute top-0 right-0 grid size-11 place-items-center text-brand-700"><Search className="size-5" aria-hidden /></button>
     </form>
@@ -76,9 +76,9 @@ function DesktopMenu({ categories }: { categories: Category[] }) {
       <NavigationMenu.List className="flex items-center gap-1">
         <NavigationMenu.Item>
           <NavigationMenu.Trigger className={NAV_ITEM}>All products<ChevronDown className="size-4" aria-hidden /></NavigationMenu.Trigger>
-          <NavigationMenu.Content className="grid grid-cols-4 gap-6 p-6">
+          <NavigationMenu.Content className="grid grid-cols-5 gap-4 p-6">
             {categories.map((c) => (
-              <div key={c.id} className="min-w-44">
+              <div key={c.id} className="min-w-36">
                 <MenuLink to={typeLink(c)} className="flex min-h-9 items-center px-2 text-lg font-bold text-brand-700 hover:underline">{c.name}</MenuLink>
                 {usedTypes(c).map((s) => <MenuLink key={s.id} to={typeLink(c, s.id)} className={DROP_LINK}>{s.name}<Count n={s.products} /></MenuLink>)}
               </div>
@@ -205,7 +205,7 @@ function Footer() {
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
         <div>
           <p className="text-xl font-bold text-white">DeshiBazar</p>
-          <p className="mt-2 max-w-xs">Panjabi, than kapor, wallets and belts, delivered all over Bangladesh.</p>
+          <p className="mt-2 max-w-xs">Panjabi, than kapor, wallets, belts and bags, delivered all over Bangladesh.</p>
         </div>
         <nav aria-label="Footer" className="flex flex-col items-start">
           {data?.categories.map((c) => <Link key={c.id} to={typeLink(c)} className={link}>{c.name}</Link>)}

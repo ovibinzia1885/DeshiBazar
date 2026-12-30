@@ -20,10 +20,11 @@ export function ProfilePage() {
           notify('Your details are saved')
         })}>
           <FormMessage>{profile.message}</FormMessage>
-          <Input label="Full name" name="name" autoComplete="name" defaultValue={user.name} error={profile.fields.name} />
-          <Input label="Phone number" name="phone" type="tel" autoComplete="tel" defaultValue={user.phone ?? ''} error={profile.fields.phone} />
+          <Input required label="Full name" name="name" autoComplete="name" defaultValue={user.name} error={profile.fields.name} />
+          <Input required label="Phone number" name="phone" type="tel" autoComplete="tel" defaultValue={user.phone ?? ''} error={profile.fields.phone} />
           <Input label="Username" value={user.username} readOnly />
-          <Input label="Email" value={user.email} readOnly hint="Username and email cannot be changed." />
+          {user.email && <Input label="Email" value={user.email} readOnly />}
+          <p className="text-sm text-stone-500">Username and email cannot be changed.</p>
           <Button type="submit" busy={profile.busy}>Save details</Button>
         </form>
       </Card>
@@ -32,7 +33,7 @@ export function ProfilePage() {
           await api('/account/password', 'PUT', v)
           form.reset()
           await refresh()
-          notify('Your password is saved')
+          notify('Your password is saved. Other devices are signed out.')
         })}>
           <FormMessage>{password.message}</FormMessage>
           {user.hasPassword && <Input label="Current password" name="currentPassword" type="password" autoComplete="current-password" error={password.fields.currentPassword} />}

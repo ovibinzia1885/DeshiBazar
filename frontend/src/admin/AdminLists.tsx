@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Card, ConfirmButton, cx, Empty, Pager, PageTitle, Stars, Waiting } from '../components/ui'
+import { Card, ConfirmButton, cx, Empty, Notice, Pager, PageTitle, Stars, Waiting } from '../components/ui'
 import { api } from '../lib/api'
 import { day } from '../lib/format'
 import type { Customer, Dashboard, Page, Review } from '../lib/types'
@@ -20,6 +20,7 @@ export function DashboardPage() {
   return (
     <>
       <PageTitle>Dashboard</PageTitle>
+      {d.defaultPassword && <Notice tone="red" role="alert">The admin account still has the password from the README, which other people may know. <Link to="/profile" className="font-semibold underline">Change it now</Link>.</Notice>}
       <div className="grid gap-4 sm:grid-cols-3">
         {todo.map((t) => (
           <Link key={t.label} to={t.to} className={cx('rounded-xl border p-5 hover:border-brand-600', t.n ? 'border-holud-400 bg-holud-100' : 'border-stone-200 bg-white')}>
@@ -41,7 +42,7 @@ export function CustomersPage() {
       <PageTitle>Customers</PageTitle>
       {!query.data ? <Waiting query={query} /> : (
         <Table head={['Name', 'Username', 'Email', 'Phone', 'Since']}>
-          {query.data.items.map((c) => <tr key={c.id}><td className="font-semibold">{c.name}</td><td>{c.username}</td><td>{c.email}</td><td>{c.phone ?? 'Not given'}</td><td className="whitespace-nowrap">{day(c.createdAt)}</td></tr>)}
+          {query.data.items.map((c) => <tr key={c.id}><td className="font-semibold">{c.name}</td><td>{c.username}</td><td>{c.email ?? 'Not given'}</td><td>{c.phone ?? 'Not given'}</td><td className="whitespace-nowrap">{day(c.createdAt)}</td></tr>)}
         </Table>
       )}
       <Pager page={page} pages={query.data?.pages ?? 0} onChange={setPage} />

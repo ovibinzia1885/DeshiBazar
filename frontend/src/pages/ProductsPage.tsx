@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { ProductGrid } from '../components/ProductCard'
-import { Button, Empty, Pager, PageTitle, Select, Waiting } from '../components/ui'
+import { Button, Empty, ListPager, PageTitle, Select, Waiting } from '../components/ui'
 import { api } from '../lib/api'
 import { useCatalog } from '../lib/queries'
 import type { Page, ProductCard } from '../lib/types'
@@ -35,7 +35,7 @@ export function ProductsPage() {
     setParams(next)
   }
 
-  const box = 'min-h-11 w-24 rounded-lg border border-stone-300 px-3 focus:outline-2 focus:outline-brand-600'
+  const box = 'min-h-11 w-24 min-w-0 max-sm:flex-1 rounded-lg border border-stone-300 px-3 focus:outline-2 focus:outline-brand-600'
   return (
     <div className="space-y-6">
       <div>
@@ -60,7 +60,6 @@ export function ProductsPage() {
           <Button type="submit" look="outline">Set price</Button>
         </form>
         <Select hideLabel label="Sort by" className="sm:ml-auto sm:w-48" value={params.get('sort') ?? 'new'} onChange={(v) => change({ sort: v === 'new' ? '' : v })} options={SORTS} />
-        <Select hideLabel label="Products per page" className="sm:w-40" value={params.get('size') ?? '20'} onChange={(v) => change({ size: v === '20' ? '' : v })} options={SIZES} />
       </div>
       {!products.data ? <Waiting query={products} /> : products.data.items.length === 0 ? (
         <Empty title="No products found" text="Try another word, type or price."><Button onClick={() => setParams({})}>Show all products</Button></Empty>
@@ -68,12 +67,14 @@ export function ProductsPage() {
         <div className={products.isPlaceholderData ? 'opacity-50' : ''}><ProductGrid products={products.data.items} /></div>
       )}
       {products.data && (
-        <Pager page={products.data.page} pages={products.data.pages} onChange={(p) => {
+        <ListPager list={products.data} onChange={(p) => {
           const next = new URLSearchParams(params)
           if (p) next.set('page', String(p))
           else next.delete('page')
           setParams(next)
-        }} />
+        }}>
+          <Select hideLabel label="Products per page" className="w-40" value={params.get('size') ?? '20'} onChange={(v) => change({ size: v === '20' ? '' : v })} options={SIZES} />
+        </ListPager>
       )}
     </div>
   )

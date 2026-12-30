@@ -1,6 +1,7 @@
 # DeshiBazar
 
-An online shop for four categories: Panjabi, Panjabi Than Kapor (unstitched fabric sold by the gaj), Wallet and Belt.
+An online shop for five categories: Panjabi, Than Kapor (cloth for panjabi and shirts, sold by the gaj), Wallet, Belt
+and Bag.
 
 - **Frontend:** React, TypeScript, Vite, Base UI and Tailwind CSS, in `frontend`
 - **Backend:** Java 25, Spring Boot 3.5 and PostgreSQL
@@ -57,7 +58,7 @@ else can reach the shop.
 | Upload product pictures | Products > Edit > **Upload pictures**, then **Save product** |
 | Add a colour or size, change the stock | Products > Edit |
 | Add a type, such as a new kind of panjabi | Product types. It appears in the menu when it has a product. |
-| Choose the panjabi in the slider | Products > Edit > **Show on the home page and in the slider** |
+| Choose the panjabi, wallets and bags in the slider | Products > Edit > **Show on the home page and in the slider** |
 | Change delivery and online charges, set the bKash and Nagad numbers | Charges & payment |
 | Check a bKash or Nagad payment | Orders > the order. Compare the transaction ID with your own bKash or Nagad account. |
 | Answer complaints and returns | Complaints & returns |
@@ -74,6 +75,9 @@ Set these as environment variables before the shop starts.
 | `DB_URL` | `jdbc:postgresql://localhost:5434/shopdb` | Database |
 | `DB_USERNAME`, `DB_PASSWORD` | `shop`, `shop123` | Database login |
 | `SERVER_PORT` | 8080 | |
+| `SERVER_ADDRESS` | `127.0.0.1` | Only this PC reaches the shop. `0.0.0.0` opens it for phones in the same network. |
+| `SECURE_COOKIES` | `false` | Set to `true` as soon as the shop runs with HTTPS |
+| `FORWARD_HEADERS` | `none` | Set to `native` behind a web server such as nginx, so that limits see the real visitor |
 | `UPLOAD_DIR` | `uploads` | Uploaded pictures. Include this folder in backups. |
 | `CARD_TEST_MODE` | `true` | Card payment is only a test page. **Set it to `false` before the shop goes online.** |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | empty | Google sign-in. The button is hidden while they are empty. |
@@ -106,7 +110,7 @@ visitor and 200 in total per hour, and uses its own ranking after that.
 - In pgAdmin: add a server with host `localhost`, port `5434` and the user above.
 
 The tables are created by Flyway from `src/main/resources/db/migration`. To change a table, add a new file such as
-`V3__add_brand.sql` and change the entity. Never edit a file that has already run.
+`V4__add_brand.sql` and change the entity. Never edit a file that has already run.
 
 ## Tests
 
@@ -117,6 +121,17 @@ powershell -ExecutionPolicy Bypass -File scripts\verify.ps1
 This runs `mvnw clean verify`, including the type check and build of the frontend. The tests use H2 in memory, so no
 PostgreSQL is needed. Stop the shop first if it was started from the jar file, because Windows locks that file.
 Add `-DskipFrontend=true` to `mvnw` to leave out the frontend.
+
+## Security
+
+- Passwords are stored as BCrypt hashes. Easy passwords are refused. A new password signs out all other devices.
+- Five wrong logins block that login name for that visitor for 15 minutes; 30 wrong logins block the visitor.
+- One visitor can create 10 accounts per hour, one customer 10 orders and 10 complaints per hour.
+- Every change needs a CSRF token, and requests over 100 KB are refused, except product pictures from the admin.
+- The browser only runs code of the shop itself (Content-Security-Policy), and no other site can show it in a frame.
+- Uploaded pictures are drawn again, so nothing hidden in a file survives.
+
+No shop is safe against every attack. Before it goes online, do the list in `TODO.md`, and install updates regularly.
 
 ## Code
 

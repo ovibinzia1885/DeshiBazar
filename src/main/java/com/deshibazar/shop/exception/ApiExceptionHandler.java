@@ -36,6 +36,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler
+    ResponseEntity<Object> tooOften(TooManyRequestsException e) {
+        return error(HttpStatus.TOO_MANY_REQUESTS, e.getMessage(), Map.of());
+    }
+
+    @ExceptionHandler
     ResponseEntity<Object> conflict(DataIntegrityViolationException e) {
         LOG.warn("Conflicting change: {}", e.getMostSpecificCause().getMessage());
         return error(HttpStatus.CONFLICT, "This was changed at the same moment. Please try again.", Map.of());

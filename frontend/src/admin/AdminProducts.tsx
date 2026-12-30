@@ -27,8 +27,8 @@ export function AdminProductsPage() {
         <ButtonLink to="/admin/products/new"><Plus className="size-5" aria-hidden />Add product</ButtonLink>
       </div>
       <div className="flex flex-wrap gap-3">
-        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); change({ q: String(new FormData(e.currentTarget).get('q')).trim(), page: '' }) }}>
-          <input name="q" type="search" aria-label="Search products" placeholder="Search" defaultValue={params.get('q') ?? ''} className="min-h-11 rounded-lg border border-stone-300 bg-white px-3 focus:outline-2 focus:outline-brand-600" />
+        <form className="flex w-full gap-2 sm:w-auto" onSubmit={(e) => { e.preventDefault(); change({ q: String(new FormData(e.currentTarget).get('q')).trim(), page: '' }) }}>
+          <input name="q" type="search" aria-label="Search products" placeholder="Search" defaultValue={params.get('q') ?? ''} className="min-h-11 min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 focus:outline-2 focus:outline-brand-600" />
           <Button type="submit" look="outline">Search</Button>
         </form>
         <Select hideLabel label="Category" className="w-44" value={params.get('category') ?? 'all'} onChange={(v) => change({ category: v === 'all' ? '' : v, page: '' })}

@@ -47,6 +47,53 @@ class AccountApiTest extends ApiTestBase {
     }
 
     @Test
+    void theEmailIsOptionalAndEasyPasswordsAreRefused() {
+        Map<String, Object> data = registration();
+        data.put("email", "");
+        for (String easy : new String[]{"password123", "Karim.99", "11111111"}) {
+            data.put("password", easy);
+            data.put("confirmPassword", easy);
+            assertThat(guest().post("/auth/register", data, 400).get("fields").has("password")).as(easy).isTrue();
+        }
+        data.put("password", "Secret-123");
+        data.put("confirmPassword", "Secret-123");
+        guest().post("/auth/register", data, 201);
+        assertThat(guest().signIn("karim.99", "Secret-123").get("/session").at("/user/email").isNull()).isTrue();
+        guest().signIn("karim.99", "Secret-123").get("/admin/dashboard", 403);
+    }
+
+    @Test
+    void passwordGuessingIsStopped() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(post("/api/auth/login").param("login", "rahim").param("password", "wrong" + i).with(csrf())).andExpect(status().isUnauthorized());
+        }
+        mvc.perform(post("/api/auth/login").param("login", " RAHIM").param("password", ApiClient.CUSTOMER_PASSWORD).with(csrf()))
+                .andExpect(status().isTooManyRequests());
+        for (int i = 0; i < 25; i++) {
+            mvc.perform(post("/api/auth/login").param("login", "user" + i).param("password", "x").with(csrf())).andExpect(status().isUnauthorized());
+        }
+        mvc.perform(post("/api/auth/login").param("login", "admin").param("password", ApiClient.ADMIN_PASSWORD).with(csrf()))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void largeRequestsAreRefused() throws Exception {
+        mvc.perform(post("/api/advisor").contentType(MediaType.APPLICATION_JSON).content("x".repeat(100_001)).with(csrf()))
+                .andExpect(status().isPayloadTooLarge());
+        mvc.perform(post("/api/admin/products").content("x".repeat(100_001))).andExpect(status().isPayloadTooLarge());
+    }
+
+    @Test
+    void aNewPasswordSignsOutOtherDevices() {
+        ApiClient phone = customer();
+        ApiClient laptop = customer();
+        laptop.put("/account/password", map("currentPassword", ApiClient.CUSTOMER_PASSWORD, "newPassword", "Another-1", "confirmPassword", "Another-1"), 200);
+        phone.get("/orders", 302);
+        phone.get("/orders", 401);
+        laptop.get("/orders");
+    }
+
+    @Test
     void registrationNamesTheWrongFields() {
         Map<String, Object> bad = map("name", " ", "username", "01712345678", "email", "x", "phone", "123", "password", "short", "confirmPassword", "x");
         assertThat(guest().post("/auth/register", bad, 400).get("fields").properties()).extracting(Map.Entry::getKey)

@@ -14,7 +14,7 @@ class ShopApiTest extends ApiTestBase {
     @Test
     void theCatalogHasTypesDeliveryFeesAndOnlyPaymentsThatAreSetUp() {
         JsonNode catalog = guest().get("/catalog");
-        assertThat(catalog.get("categories")).hasSize(4);
+        assertThat(catalog.get("categories")).hasSize(5);
         assertThat(catalog.get("categories")).allSatisfy(c -> assertThat(c.get("subcategories")).isNotEmpty());
         assertThat(catalog.get("districts")).hasSize(64);
         assertThat(catalog.get("deliveryInsideDhaka").asInt()).isEqualTo(70);
@@ -24,10 +24,28 @@ class ShopApiTest extends ApiTestBase {
     }
 
     @Test
-    void theSliderShowsFeaturedPanjabi() {
-        JsonNode slides = guest().get("/home").get("slides");
-        assertThat(slides.size()).isBetween(2, 6);
-        assertThat(slides).allSatisfy(s -> assertThat(s.get("categoryName").asText()).isEqualTo("Panjabi"));
+    void theSliderMixesPanjabiWalletsAndBags() {
+        assertThat(guest().get("/home").get("slides")).extracting(s -> s.get("categoryName").asText())
+                .containsExactly("Panjabi", "Wallet", "Bag", "Panjabi", "Wallet", "Bag", "Panjabi");
+    }
+
+    @Test
+    void searchFindsPartsOfWordsInAnyOrder() {
+        for (String text : new String[]{"pan blu", "BLUE   panj", "embroid roy"}) {
+            assertThat(guest().get("/products?category=panjabi&q=" + text).get("items")).as(text)
+                    .extracting(p -> p.get("name").asText()).contains("Royal Blue Embroidered Panjabi");
+        }
+        assertThat(guest().get("/products?q=maroon").get("items")).extracting(p -> p.get("name").asText())
+                .contains("Maroon Silk Blend Panjabi", "Passport Travel Wallet");
+        assertThat(guest().get("/products?q=walle zzz").get("total").asInt()).isZero();
+        assertThat(guest().get("/products?q=' or 1=1 --").get("total").asInt()).isZero();
+    }
+
+    @Test
+    void clothIsOfferedForShirtsToo() {
+        JsonNode cloth = firstProduct("panjabi-than-kapor");
+        assertThat(cloth.get("lengths")).extracting(JsonNode::asDouble).containsExactly(2.0, 2.25, 2.5, 3.0, 3.5, 4.0);
+        assertThat(guest().get("/products?q=formal shirt").get("total").asInt()).isEqualTo(2);
     }
 
     @Test

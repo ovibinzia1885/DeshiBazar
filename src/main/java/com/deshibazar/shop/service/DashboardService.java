@@ -1,5 +1,6 @@
 package com.deshibazar.shop.service;
 
+import com.deshibazar.shop.config.DataSeeder;
 import com.deshibazar.shop.dto.Views.DashboardView;
 import com.deshibazar.shop.entity.OrderStatus;
 import com.deshibazar.shop.entity.PaymentStatus;
@@ -34,6 +35,6 @@ public class DashboardService {
     public DashboardView dashboard() {
         return new DashboardView(products.count(), orders.count(), users.countByRole(Role.CUSTOMER),
                 orders.countByStatus(OrderStatus.PENDING), orders.countByPaymentStatus(PaymentStatus.SUBMITTED),
-                requests.countByStatus(SupportRequest.Status.OPEN), orderService.adminList(null, 0).items().stream().limit(5).toList());
+                requests.countByStatus(SupportRequest.Status.OPEN), users.existsByPasswordHash(DataSeeder.ADMIN_HASH), orderService.adminList(null, 0).items().stream().limit(5).toList());
     }
 }

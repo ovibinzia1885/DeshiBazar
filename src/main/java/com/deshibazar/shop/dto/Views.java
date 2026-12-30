@@ -140,7 +140,7 @@ public final class Views {
     }
 
     public record DashboardView(long products, long orders, long customers, long pendingOrders, long paymentsToCheck,
-                                long openRequests, List<OrderView> latestOrders) {
+                                long openRequests, boolean defaultPassword, List<OrderView> latestOrders) {
     }
 
     /** message is always set; fields has a message per form field. */

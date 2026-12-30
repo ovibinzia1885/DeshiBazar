@@ -1,5 +1,10 @@
 package com.deshibazar.shop.controller;
 
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionInformation;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.Duration;
+import com.deshibazar.shop.service.RateLimiter;
 import com.deshibazar.shop.config.ShopUser;
 import com.deshibazar.shop.dto.Requests;
 import com.deshibazar.shop.dto.Views.AddressView;
@@ -23,13 +28,17 @@ public class AccountController {
     private final AddressService addressService;
     private final ReviewService reviewService;
     private final SupportService supportService;
+    private final RateLimiter limits;
+    private final SessionRegistry sessions;
 
     public AccountController(UserService userService, AddressService addressService, ReviewService reviewService,
-                             SupportService supportService) {
+                             SupportService supportService, RateLimiter limits, SessionRegistry sessions) {
         this.userService = userService;
         this.addressService = addressService;
         this.reviewService = reviewService;
         this.supportService = supportService;
+        this.limits = limits;
+        this.sessions = sessions;
     }
 
     @PutMapping("/profile")
@@ -38,8 +47,13 @@ public class AccountController {
     }
 
     @PutMapping("/password")
-    void changePassword(@Valid @RequestBody Requests.PasswordChange data, @AuthenticationPrincipal ShopUser user) {
+    void changePassword(@Valid @RequestBody Requests.PasswordChange data, @AuthenticationPrincipal ShopUser user, HttpServletRequest request) {
+        limits.use("password " + user.getId(), 10, Duration.ofHours(1));
         userService.changePassword(user.getId(), data);
+        // Whoever knew the old password is signed out on all other devices.
+        sessions.getAllPrincipals().stream().filter(p -> p instanceof ShopUser other && other.getId().equals(user.getId()))
+                .flatMap(p -> sessions.getAllSessions(p, false).stream())
+                .filter(s -> !s.getSessionId().equals(request.getSession().getId())).forEach(SessionInformation::expireNow);
     }
 
     @GetMapping("/addresses")
@@ -74,6 +88,7 @@ public class AccountController {
 
     @PostMapping("/support")
     void createSupport(@Valid @RequestBody Requests.Support data, @AuthenticationPrincipal ShopUser user) {
+        limits.use("support " + user.getId(), 10, Duration.ofHours(1));
         supportService.create(user.getId(), data);
     }
 }

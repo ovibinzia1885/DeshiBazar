@@ -19,8 +19,8 @@ public class User {
     @Column(nullable = false, unique = true, length = 40)
     private String username;
 
-    /** Always stored in lower case. */
-    @Column(nullable = false, unique = true, length = 150)
+    /** Always stored in lower case. Null when the customer did not give one. */
+    @Column(unique = true, length = 150)
     private String email;
 
     /** Null for a Google user who has not given a number yet. */

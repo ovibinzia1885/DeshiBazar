@@ -89,7 +89,7 @@ function BuyBox({ product }: { product: Product }) {
   const sizes = product.variants.filter((v) => v.colour === colour && v.size)
   const size = sizes.some((v) => v.size === chosenSize && v.stock >= smallest) ? chosenSize : null
   const variant = inStock.find((v) => v.colour === colour && v.size === (size ?? ''))
-  const length = product.lengths.length ? (chosenLength ?? product.lengths[0]) : null
+  const length = product.lengths.length ? (chosenLength ?? firstLength(product)) : null
   const max = variant ? Math.min(20, Math.floor(variant.stock / (length ?? 1))) : 20
   const amount = Math.min(quantity, Math.max(1, max))
 
@@ -113,7 +113,7 @@ function BuyBox({ product }: { product: Product }) {
       )}
       {length !== null && (
         <>
-          <OnePanjabi lengths={product.lengths} onChoose={(l) => { setLength(l); setQuantity(1) }} />
+          <OneGarment product={product} onChoose={(l) => { setLength(l); setQuantity(1) }} />
           <Group title="Length" chosen={`${length} gaj`}>
             <Choices label="Length" value={length} onChange={setLength} options={product.lengths.map((l) => ({ value: l, label: `${l} gaj`, disabled: !!variant && variant.stock < l }))} />
           </Group>
@@ -141,24 +141,40 @@ function Swatch({ name }: { name: string }) {
   return <span className="flex items-center gap-2">{colour && <span aria-hidden className="size-5 rounded-full border border-stone-400" style={{ background: colour }} />}{name}</span>
 }
 
-/** Gaj of cloth that a tailor needs for one panjabi of this size, for cloth of normal width. */
-const NEEDED: [size: string, gaj: number][] = [['S (38)', 2.5], ['M (40)', 2.5], ['L (42)', 3], ['XL (44)', 3], ['XXL (46)', 3.5]]
+type Garment = 'Panjabi' | 'Formal shirt'
+/** Gaj of cloth that a tailor needs for one piece in each size, for cloth of normal width. */
+const NEEDED: Record<Garment, Record<string, number>> = {
+  Panjabi: { 'S (38)': 2.5, 'M (40)': 2.5, 'L (42)': 3, 'XL (44)': 3, 'XXL (46)': 3.5 },
+  'Formal shirt': { 'S (38)': 2, 'M (40)': 2, 'L (42)': 2.25, 'XL (44)': 2.5, 'XXL (46)': 2.5 },
+}
+/** The shortest length on offer that is long enough, or undefined. */
+const fitting = (lengths: number[], needed: number) => lengths.filter((l) => l >= needed).sort((a, b) => a - b)[0] as number | undefined
+const garmentFor = (p: Product): Garment => (/shirt/i.test(p.subcategoryName ?? '') ? 'Formal shirt' : 'Panjabi')
+const firstLength = (p: Product) => fitting(p.lengths, NEEDED[garmentFor(p)]['S (38)']) ?? p.lengths[0]
 
-/** One person buys the cloth for one panjabi: the body size gives the length. */
-function OnePanjabi({ lengths, onChoose }: { lengths: number[]; onChoose: (length: number) => void }) {
+/** One person buys the cloth for one panjabi or one shirt: the body size gives the length. */
+function OneGarment({ product, onChoose }: { product: Product; onChoose: (length: number) => void }) {
+  const [garment, setGarment] = useState<Garment>(() => garmentFor(product))
   const [size, setSize] = useState<string | null>(null)
-  const fitting = (needed: number) => Math.min(...lengths.filter((l) => l >= needed))
-  const options = NEEDED.filter(([, needed]) => Number.isFinite(fitting(needed)))
-  const chosen = options.find(([s]) => s === size)
-  if (options.length === 0) return null
+  const needed = NEEDED[garment]
+  const lengthOf = (s: string) => fitting(product.lengths, needed[s])
+
+  function choose(newGarment: Garment, newSize: string | null) {
+    const length = newSize && fitting(product.lengths, NEEDED[newGarment][newSize])
+    setGarment(newGarment)
+    setSize(length ? newSize : null)
+    const wanted = length || fitting(product.lengths, NEEDED[newGarment]['S (38)'])
+    if (wanted) onChoose(wanted)
+  }
   return (
-    <div className="rounded-xl border border-brand-100 bg-brand-50 p-4">
-      <h2 className="flex items-center gap-2 font-bold"><Ruler className="size-5 text-brand-700" aria-hidden />Cloth for one panjabi</h2>
-      <p className="mt-1 mb-3 text-sm text-stone-700">Choose your size, and we choose the length for one person.</p>
-      <div className="[&_button]:bg-white">
-        <Choices label="Panjabi size" value={size} onChange={(s) => { setSize(s); onChoose(fitting(NEEDED.find(([n]) => n === s)![1])) }} options={options.map(([s]) => ({ value: s, label: s }))} />
+    <div className="space-y-4 rounded-xl border border-brand-100 bg-brand-50 p-4 [&_button]:bg-white">
+      <div>
+        <h2 className="flex items-center gap-2 font-bold"><Ruler className="size-5 text-brand-700" aria-hidden />Cloth for one person</h2>
+        <p className="mt-1 text-sm text-stone-700">Tell us what you want to make and your size. We choose the length.</p>
       </div>
-      {chosen && <p className="mt-3 font-medium text-brand-900" role="status">For {chosen[0]} you need {chosen[1]} gaj. We chose {fitting(chosen[1])} gaj.</p>}
+      <Choices label="What to make" value={garment} onChange={(g) => choose(g, size)} options={(Object.keys(NEEDED) as Garment[]).map((g) => ({ value: g, label: `One ${g.toLowerCase()}` }))} />
+      <Choices label="Body size" value={size} onChange={(s) => choose(garment, s)} options={Object.keys(needed).map((s) => ({ value: s, label: s, disabled: !lengthOf(s) }))} />
+      {size && <p className="font-medium text-brand-900" role="status">One {garment.toLowerCase()} in {size} needs {needed[size]} gaj. We chose {lengthOf(size)} gaj.</p>}
     </div>
   )
 }

@@ -17,12 +17,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Set;
 import java.util.Locale;
 import java.util.Optional;
 
 @Service
 @Transactional(readOnly = true)
 public class UserService {
+
+    private static final Set<String> COMMON_PASSWORDS = Set.of("password", "password1", "password12", "password123", "passw0rd",
+            "12345678", "123456789", "1234567890", "87654321", "qwertyui", "qwerty123", "qwertyuiop", "1q2w3e4r", "abcd1234", "abc12345",
+            "iloveyou", "admin123", "admin1234", "bangladesh", "bangladesh1", "bangladesh123", "welcome1", "welcome123");
 
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
@@ -34,14 +40,14 @@ public class UserService {
 
     @Transactional
     public Long register(Registration data) {
-        checkNewPassword("password", data.password(), data.confirmPassword());
-        String email = normaliseEmail(data.email());
+        String email = data.email() == null || data.email().isBlank() ? null : normaliseEmail(data.email());
         String username = data.username().strip().toLowerCase(Locale.ROOT);
         String phone = normalisePhone(data.phone());
+        checkNewPassword("password", data.password(), data.confirmPassword(), username, phone, email);
         if (users.existsByUsername(username)) {
             throw new ShopException("username", "This username is taken");
         }
-        if (users.existsByEmail(email)) {
+        if (email != null && users.existsByEmail(email)) {
             throw new ShopException("email", "An account with this email already exists");
         }
         checkPhoneIsFree(phone);
@@ -118,7 +124,7 @@ public class UserService {
                 || !passwordEncoder.matches(data.currentPassword(), user.getPasswordHash()))) {
             throw new ShopException("currentPassword", "The current password is not correct");
         }
-        checkNewPassword("newPassword", data.newPassword(), data.confirmPassword());
+        checkNewPassword("newPassword", data.newPassword(), data.confirmPassword(), user.getUsername(), user.getPhone(), user.getEmail());
         user.setPasswordHash(passwordEncoder.encode(data.newPassword()));
     }
 
@@ -142,10 +148,14 @@ public class UserService {
         }
     }
 
-    private static void checkNewPassword(String field, String password, String repeated) {
+    private static void checkNewPassword(String field, String password, String repeated, String... easyToGuess) {
         // BCrypt only reads the first 72 bytes.
         if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new ShopException(field, "This password is too long");
+        }
+        if (COMMON_PASSWORDS.contains(password.toLowerCase(Locale.ROOT)) || password.chars().distinct().count() < 4
+                || Arrays.stream(easyToGuess).anyMatch(password::equalsIgnoreCase)) {
+            throw new ShopException(field, "This password is easy to guess. Please choose another one.");
         }
         if (!password.equals(repeated)) {
             throw new ShopException("confirmPassword", "The two passwords are not the same");

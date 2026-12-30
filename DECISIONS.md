@@ -25,12 +25,17 @@
 - **Sizes:** panjabi S (38), M (40), L (42), XL (44), XXL (46); the number is the chest in inches. Belts use the waist.
 - **Types** (Normal, Occasion, Holud, Madrasa Student, Cotton, Silk, ...) are data, changed in the admin panel. The menus
   show types that have a product. Products from version 1 got a type by their name.
-- **Than kapor for one panjabi:** the customer chooses a body size and the shop chooses the length: S and M 2.5 gaj, L and
-  XL 3 gaj, XXL 3.5 gaj, or the next longer length on offer. These are usual values for cloth of normal width; a tailor
+- **Than kapor for one panjabi or one formal shirt:** the customer chooses what to make and a body size, and the shop
+  chooses the length, or the next longer length on offer. Panjabi: S and M 2.5 gaj, L and XL 3 gaj, XXL 3.5 gaj. Shirt: S
+  and M 2 gaj, L 2.25 gaj, XL and XXL 2.5 gaj. The category is now called "Than Kapor", because it is also for shirts. These are usual values for cloth of normal width; a tailor
   may need more for narrow cloth. The customer can still choose a length.
 - Fabric is priced and stocked per gaj. Price = price per gaj x chosen length.
-- **The slider** shows the newest 6 panjabi that are marked as featured. It can be paused.
-- **Page sizes** are 20, 50 and 100.
+- **The slider** always shows exactly 2 whole cards. It mixes featured panjabi, wallets and bags, up to 4 of each. It can
+  be paused.
+- **Bag** is a new category, because the slider should show bags. Its 4 products and the 2 shirt cloths are samples with
+  drawings and invented prices.
+- **Search** finds parts of words in any order, in name, type, category, description and colours in stock.
+- **Page sizes** are 20, 50 and 100. The page numbers are shown even when everything fits on one page.
 - **Pictures** are saved as 1000 x 1250 JPEG (4:5). A photo with nearly this shape is cropped by up to 12%. Any other photo
   stays complete, and the colours of its edges continue into the free space. The seeded pictures are drawings; they
   disappear from a product when its first real photo is added.
@@ -51,6 +56,8 @@
 - Checkout needs an account. A guest cart is kept for the session and merged at login.
 
 ## Accounts
+- Required: name, username, phone and password. The email address is optional. For an order: delivery address and payment
+  method, which the customer must choose.
 - Login works with username, email or phone number. Usernames are lower case. Phone numbers must be Bangladeshi mobile
   numbers and belong to one account only.
 - **Google:** an account with the same email is linked, and its old password is removed, because the shop never checked who
@@ -66,3 +73,9 @@
 - Claude chooses only among products that the shop found, so it cannot invent one. It is off until `AI_ENABLED=true`.
 - Without AI, or after the hourly limit, the shop's own ranking answers: match with the text, rating, sales and discount.
   The page always says which of the two has chosen.
+
+## Security
+- Limits are kept in memory. They start again when the shop starts, and would have to be shared if it ever runs on more than
+  one server.
+- A login is blocked per name and visitor, not per name alone. Otherwise a stranger could lock out a customer.
+- The shop listens only on this PC until `SERVER_ADDRESS` is changed, because the seeded passwords are in the README.

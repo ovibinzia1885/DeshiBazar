@@ -1,5 +1,7 @@
 package com.deshibazar.shop;
 
+import org.junit.jupiter.api.BeforeEach;
+import com.deshibazar.shop.service.RateLimiter;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
@@ -15,6 +17,13 @@ abstract class ApiTestBase {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired EntityManager entities;
+
+    @Autowired RateLimiter limits;
+
+    @BeforeEach
+    void forgetEarlierTests() {
+        limits.resetAll();
+    }
 
     ApiClient guest() {
         return new ApiClient(mvc, json, entities);

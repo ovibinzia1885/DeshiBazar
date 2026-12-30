@@ -1,5 +1,6 @@
 package com.deshibazar.shop.controller;
 
+import java.time.Duration;
 import com.deshibazar.shop.config.ShopProperties;
 import com.deshibazar.shop.config.ShopUser;
 import com.deshibazar.shop.dto.Requests;
@@ -26,9 +27,11 @@ public class ShopController {
     private final CartService cartService;
     private final UserService userService;
     private final ShopProperties properties;
+    private final RateLimiter limits;
 
     public ShopController(ProductService productService, CatalogService catalogService, ReviewService reviewService,
-                          AdvisorService advisorService, CartService cartService, UserService userService, ShopProperties properties) {
+                          AdvisorService advisorService, CartService cartService, UserService userService, ShopProperties properties,
+                          RateLimiter limits) {
         this.productService = productService;
         this.catalogService = catalogService;
         this.reviewService = reviewService;
@@ -36,6 +39,7 @@ public class ShopController {
         this.cartService = cartService;
         this.userService = userService;
         this.properties = properties;
+        this.limits = limits;
     }
 
     @GetMapping("/session")
@@ -84,7 +88,8 @@ public class ShopController {
 
     @PostMapping("/auth/register")
     @ResponseStatus(HttpStatus.CREATED)
-    void register(@Valid @RequestBody Requests.Registration data) {
+    void register(@Valid @RequestBody Requests.Registration data, HttpServletRequest request) {
+        limits.use("register " + request.getRemoteAddr(), 10, Duration.ofHours(1));
         userService.register(data);
     }
 }

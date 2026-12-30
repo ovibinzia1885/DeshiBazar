@@ -10,8 +10,10 @@
 ## Before the shop goes online
 - Set `CARD_TEST_MODE=false`. While it is on, anybody can mark their own card order as paid.
 - Change the two seeded passwords and the database password.
-- Use HTTPS, and set `server.servlet.session.cookie.secure=true`.
-- Limit repeated wrong logins, and add "forgot password" and email verification.
+- Use HTTPS with `SECURE_COOKIES=true`, and `FORWARD_HEADERS=native` behind a web server.
+- Let somebody with experience check the security of the server itself.
+- Delete the sample products, and the sample customer "rahim" if it is not needed.
+- Add "forgot password". A customer without an email can only be helped by phone.
 - Make regular backups of the database and of the `uploads` folder.
 
 ## Not done or not checked

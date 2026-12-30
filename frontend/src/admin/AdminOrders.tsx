@@ -72,7 +72,7 @@ export function AdminOrderPage() {
     <>
       <Link to="/admin/orders" className="inline-block text-brand-700 underline">All orders</Link>
       <div className="flex flex-wrap items-center gap-3"><PageTitle>{`Order ${o.orderNumber}`}</PageTitle><StatusBadge order={o} /></div>
-      <p className="-mt-4 text-stone-600">{dayAndTime(o.createdAt)}, {o.customerName}, {o.customerEmail}</p>
+      <p className="-mt-4 text-stone-600">{dayAndTime(o.createdAt)}, {[o.customerName, o.customerEmail].filter(Boolean).join(", ")}</p>
       {(o.nextPaymentStatuses.length > 0 || o.nextStatuses.length > 0) && (
         <Card title="What to do next">
           {o.paymentStatus.value === 'SUBMITTED' && <p className="mb-3">Look in your {o.paymentMethod.label} app for {taka(o.total)} with transaction ID <strong className="select-all">{o.transactionId}</strong>.</p>}

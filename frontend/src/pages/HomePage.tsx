@@ -13,7 +13,7 @@ export function HomePage() {
   const home = useQuery({ queryKey: ['home'], queryFn: () => api<Home>('/home') })
   const { data: catalog } = useCatalog()
   useEffect(() => {
-    document.title = 'DeshiBazar | Panjabi, than kapor, wallets and belts'
+    document.title = 'DeshiBazar | Panjabi, than kapor, wallets, belts and bags'
   }, [])
   if (!home.data) return <Waiting query={home} />
   return (
@@ -22,7 +22,7 @@ export function HomePage() {
 
       <section>
         <h2 className="mb-5 text-2xl font-bold">Shop by category</h2>
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {catalog?.categories.map((c) => (
             <Link key={c.id} to={`/products?category=${c.slug}`} className="group flex items-center gap-4 rounded-xl border border-stone-200 p-3 hover:border-brand-600">
               <img src={c.image} alt="" width={160} height={200} className="aspect-4/5 w-16 rounded-lg object-cover sm:w-20" />

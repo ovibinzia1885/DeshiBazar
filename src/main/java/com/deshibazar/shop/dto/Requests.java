@@ -23,7 +23,7 @@ public final class Requests {
             @NotBlank(message = "Enter your name") @Size(max = 100, message = "Name can have up to 100 characters") String name,
             @NotBlank(message = "Choose a username")
             @Pattern(regexp = "^$|^\\s*[A-Za-z][A-Za-z0-9._]{2,29}\\s*$", message = "Use 3 to 30 letters, digits, dots or underscores, starting with a letter") String username,
-            @NotBlank(message = "Enter your email address") @Email(message = "Enter a valid email address")
+            /** Optional. */ @Email(message = "Enter a valid email address")
             @Size(max = 150, message = "Email can have up to 150 characters") String email,
             @NotBlank(message = "Enter your phone number") @Pattern(regexp = PHONE, message = PHONE_MESSAGE) String phone,
             @NotNull(message = "Enter a password") @Size(min = 8, max = 64, message = "Password must have 8 to 64 characters") String password,

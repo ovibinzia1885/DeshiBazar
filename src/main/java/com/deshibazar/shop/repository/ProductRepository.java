@@ -12,7 +12,7 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     List<Product> findTop10ByFeaturedTrueOrderByIdDesc();
 
-    List<Product> findTop6ByFeaturedTrueAndCategoryTypeOrderByIdDesc(ProductType type);
+    List<Product> findTop4ByFeaturedTrueAndCategoryTypeOrderByIdDesc(ProductType type);
 
     List<Product> findTop5ByCategoryIdAndIdNotOrderByIdDesc(Long categoryId, Long id);
 

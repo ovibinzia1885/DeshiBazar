@@ -8,6 +8,7 @@ import { Check, ChevronDown, ChevronLeft, ChevronRight, LoaderCircle, Minus, Plu
 import { useEffect, useState, type ComponentProps, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../lib/api'
+import type { Page } from '../lib/types'
 
 export const cx = (...classes: (string | false | null | undefined)[]) => classes.filter(Boolean).join(' ')
 
@@ -43,12 +44,12 @@ export function ButtonLink({ look, small, className, ...rest }: Look & Component
 const CONTROL =
   'block w-full min-h-11 rounded-lg border border-stone-300 bg-white px-3 py-2 text-stone-900 placeholder:text-stone-400 hover:border-stone-400 focus:border-brand-600 focus:outline-2 focus:-outline-offset-1 focus:outline-brand-600 data-invalid:border-red-600'
 
-type FieldProps = { label: string; hint?: ReactNode; error?: string; className?: string }
+type FieldProps = { label: string; required?: boolean; hint?: ReactNode; error?: string; className?: string }
 
-function Wrapper({ label, hint, error, className, children, nativeLabel = true }: FieldProps & { children: ReactNode; nativeLabel?: boolean }) {
+function Wrapper({ label, required, hint, error, className, children, nativeLabel = true }: FieldProps & { children: ReactNode; nativeLabel?: boolean }) {
   return (
     <BaseField.Root invalid={!!error} className={cx('flex flex-col gap-1.5', className)}>
-      <BaseField.Label nativeLabel={nativeLabel} render={nativeLabel ? undefined : <div />} className="font-medium text-stone-700">{label}</BaseField.Label>
+      <BaseField.Label nativeLabel={nativeLabel} render={nativeLabel ? undefined : <div />} className="font-medium text-stone-700">{label}{required && <span aria-hidden className="text-red-700"> *</span>}</BaseField.Label>
       {children}
       {hint && <BaseField.Description className="text-sm text-stone-500">{hint}</BaseField.Description>}
       <BaseField.Error match={!!error} className="text-sm font-medium text-red-700">{error}</BaseField.Error>
@@ -56,18 +57,18 @@ function Wrapper({ label, hint, error, className, children, nativeLabel = true }
   )
 }
 
-export function Input({ label, hint, error, className, ...rest }: FieldProps & Omit<ComponentProps<'input'>, 'className'>) {
+export function Input({ label, hint, error, className, required, ...rest }: FieldProps & Omit<ComponentProps<'input'>, 'className'>) {
   return (
-    <Wrapper {...{ label, hint, error, className }}>
-      <BaseField.Control {...rest} className={CONTROL} />
+    <Wrapper {...{ label, required, hint, error, className }}>
+      <BaseField.Control {...rest} aria-required={required} className={CONTROL} />
     </Wrapper>
   )
 }
 
-export function Textarea({ label, hint, error, className, rows = 4, ...rest }: FieldProps & Omit<ComponentProps<'textarea'>, 'className'>) {
+export function Textarea({ label, hint, error, className, required, rows = 4, ...rest }: FieldProps & Omit<ComponentProps<'textarea'>, 'className'>) {
   return (
-    <Wrapper {...{ label, hint, error, className }}>
-      <BaseField.Control render={<textarea {...rest} rows={rows} />} className={CONTROL} />
+    <Wrapper {...{ label, required, hint, error, className }}>
+      <BaseField.Control render={<textarea {...rest} aria-required={required} rows={rows} />} className={CONTROL} />
     </Wrapper>
   )
 }
@@ -75,13 +76,13 @@ export function Textarea({ label, hint, error, className, rows = 4, ...rest }: F
 export interface Option { value: string; label: string }
 
 /** With hideLabel the label is only read by screen readers. */
-export function Select({ label, hint, error, className, hideLabel, options, value, defaultValue, onChange, name, placeholder = 'Choose', disabled }:
+export function Select({ label, required, hint, error, className, hideLabel, options, value, defaultValue, onChange, name, placeholder = 'Choose', disabled }:
   FieldProps & { hideLabel?: boolean; options: Option[]; value?: string; defaultValue?: string; onChange?: (value: string) => void; name?: string; placeholder?: string; disabled?: boolean }) {
   const select = (
     <BaseSelect.Root<string> items={options} name={name} disabled={disabled}
       {...(value === undefined ? { defaultValue: defaultValue || null } : { value: value || null })}
       onValueChange={(v) => onChange?.(v ?? '')}>
-      <BaseSelect.Trigger aria-label={hideLabel ? label : undefined}
+      <BaseSelect.Trigger aria-required={required} aria-label={hideLabel ? label : undefined}
         className={cx(CONTROL, 'flex items-center justify-between gap-2 text-left data-disabled:opacity-50')}>
         <BaseSelect.Value className="truncate data-placeholder:text-stone-400" placeholder={placeholder} />
         <BaseSelect.Icon><ChevronDown className="size-4 text-stone-500" aria-hidden /></BaseSelect.Icon>
@@ -101,7 +102,7 @@ export function Select({ label, hint, error, className, hideLabel, options, valu
       </BaseSelect.Portal>
     </BaseSelect.Root>
   )
-  return hideLabel ? <div className={className}>{select}</div> : <Wrapper {...{ label, hint, error, className }} nativeLabel={false}>{select}</Wrapper>
+  return hideLabel ? <div className={className}>{select}</div> : <Wrapper {...{ label, required, hint, error, className }} nativeLabel={false}>{select}</Wrapper>
 }
 
 export function Quantity({ value, onChange, max = 20, label, disabled }:
@@ -297,8 +298,8 @@ export function Stars({ rating, reviews }: { rating: number; reviews?: number })
 }
 
 /** Page numbers start at 0. */
-export function Pager({ page, pages, onChange }: { page: number; pages: number; onChange: (page: number) => void }) {
-  if (pages <= 1) return null
+export function Pager({ page, pages, onChange, always }: { always?: boolean; page: number; pages: number; onChange: (page: number) => void }) {
+  if (pages <= 1 && !always) return null
   const shown = [...new Set([0, page - 1, page, page + 1, pages - 1])].filter((p) => p >= 0 && p < pages)
   const item = 'grid size-11 place-items-center rounded-lg border tabular-nums disabled:opacity-40'
   return (
@@ -313,6 +314,19 @@ export function Pager({ page, pages, onChange }: { page: number; pages: number; 
       ))}
       <button type="button" aria-label="Next page" disabled={page >= pages - 1} onClick={() => onChange(page + 1)} className={cx(item, 'border-stone-300')}><ChevronRight className="size-5" aria-hidden /></button>
     </nav>
+  )
+}
+
+/** Which products are shown, and the page numbers, also when everything fits on one page. */
+export function ListPager({ list, onChange, children }: { list: Pick<Page<unknown>, 'items' | 'page' | 'size' | 'total' | 'pages'>; onChange: (page: number) => void; children?: ReactNode }) {
+  if (list.total === 0) return null
+  const first = list.page * list.size + 1
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4 border-t border-stone-200 pt-5">
+      <p className="text-stone-600">Showing {first} to {first + list.items.length - 1} of {list.total}</p>
+      <Pager always page={list.page} pages={list.pages} onChange={onChange} />
+      {children}
+    </div>
   )
 }
 

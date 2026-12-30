@@ -18,6 +18,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByGoogleId(String googleId);
 
+    boolean existsByPasswordHash(String passwordHash);
+
     boolean existsByEmail(String email);
 
     boolean existsByPhone(String phone);

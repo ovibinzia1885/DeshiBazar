@@ -1,5 +1,7 @@
 package com.deshibazar.shop.controller;
 
+import java.time.Duration;
+import com.deshibazar.shop.service.RateLimiter;
 import com.deshibazar.shop.config.ShopUser;
 import com.deshibazar.shop.dto.Requests;
 import com.deshibazar.shop.dto.Views.OrderView;
@@ -15,14 +17,18 @@ import org.springframework.web.bind.annotation.*;
 public class OrderController {
 
     private final OrderService orderService;
+    private final RateLimiter limits;
 
-    public OrderController(OrderService orderService) {
+    public OrderController(OrderService orderService, RateLimiter limits) {
         this.orderService = orderService;
+        this.limits = limits;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     OrderView place(@Valid @RequestBody Requests.Checkout data, @AuthenticationPrincipal ShopUser user) {
+        // An order takes stock, so nobody may empty the shop with orders that are never paid.
+        limits.use("order " + user.getId(), 10, Duration.ofHours(1));
         return orderService.orderOf(user.getId(), orderService.place(user.getId(), data));
     }
 

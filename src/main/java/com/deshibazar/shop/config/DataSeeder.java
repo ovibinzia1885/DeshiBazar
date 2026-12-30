@@ -33,12 +33,12 @@ import java.util.stream.Stream;
 public class DataSeeder implements ApplicationRunner {
 
     // BCrypt hashes; the passwords are in README.md only.
-    private static final String ADMIN_HASH = "$2a$10$bpAfTZTmLxlJYnq69dTeG.8T/3aOKRdkrT0uO44l21ooBPQ35GMbG";
+    public static final String ADMIN_HASH = "$2a$10$bpAfTZTmLxlJYnq69dTeG.8T/3aOKRdkrT0uO44l21ooBPQ35GMbG";
     private static final String CUSTOMER_HASH = "$2a$10$nNmr91Y8G4zH/1IRx0uVHuMPhJTiBgHxc2pHuP8NgueietcFpeXS.";
 
     private static final List<String> PANJABI_SIZES = List.of("S (38)", "M (40)", "L (42)", "XL (44)", "XXL (46)");
     private static final List<String> BELT_SIZES = List.of("32", "34", "36", "38", "40", "42");
-    private static final List<BigDecimal> LENGTHS = Stream.of("2.5", "3", "3.5", "4").map(BigDecimal::new).toList();
+    private static final List<BigDecimal> LENGTHS = Stream.of("2", "2.25", "2.5", "3", "3.5", "4").map(BigDecimal::new).toList();
 
     private static final Map<String, String> FIRST_VERSION_TYPES = Map.ofEntries(
             Map.entry("Classic White Cotton Panjabi", "Madrasa Student"),
@@ -87,6 +87,7 @@ public class DataSeeder implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         if (categories.count() > 0) {
             categories.findAll().stream().filter(c -> c.getType() != ProductType.FABRIC).forEach(this::addMissingTypes);
+            addBagsAndShirtCloth();
             return;
         }
         users.save(new User("Shop Admin", "admin", "admin@deshibazar.local", "01700000001", ADMIN_HASH, Role.ADMIN));
@@ -98,9 +99,37 @@ public class DataSeeder implements ApplicationRunner {
         addresses.save(home);
 
         seedPanjabi(category("Panjabi", "panjabi", ProductType.PANJABI));
-        seedFabric(category("Panjabi Than Kapor", "panjabi-than-kapor", ProductType.FABRIC));
+        seedFabric(category("Than Kapor", "panjabi-than-kapor", ProductType.FABRIC));
         seedWallets(category("Wallet", "wallet", ProductType.WALLET));
         seedBelts(category("Belt", "belt", ProductType.BELT));
+        addBagsAndShirtCloth();
+    }
+
+    /** Came with version 3. A shop that has bags already got both. */
+    private void addBagsAndShirtCloth() {
+        if (categories.findAll().stream().anyMatch(c -> c.getType() == ProductType.BAG)) {
+            return;
+        }
+        seedBags(category("Bag", "bag", ProductType.BAG));
+        categories.findAll().stream().filter(c -> c.getType() == ProductType.FABRIC).findFirst().ifPresent(this::seedShirtCloth);
+    }
+
+    private void seedShirtCloth(Category c) {
+        add(c, 9, "White Oxford Shirt Than Kapor", 420, 380, 90, false, "Formal Shirt", "White, Off White",
+                "Oxford cotton for formal shirts, 58 inches wide. Holds its shape after ironing.");
+        add(c, 10, "Sky Blue Twill Shirt Than Kapor", 460, null, 80, false, "Formal Shirt", "Sky Blue, Light Blue",
+                "Fine twill for office shirts, 58 inches wide. Smooth and hard to crease.");
+    }
+
+    private void seedBags(Category c) {
+        add(c, 1, "Leather Office Bag", 3850, 3450, 20, true, "Office", "Brown, Black",
+                "Holds a 15 inch laptop, files and a charger. With a shoulder strap that can be taken off.");
+        add(c, 2, "Canvas Backpack", 1850, 1590, 35, true, "Backpack", "Olive, Navy",
+                "Strong canvas with padded straps, a laptop pocket and two side pockets for bottles.");
+        add(c, 3, "Weekend Travel Bag", 2650, null, 18, false, "Travel", "Dark Brown, Navy",
+                "Room for three days of clothes, with a separate pocket for shoes.");
+        add(c, 4, "Jute Tote Bag", 650, 550, 50, false, "Tote", "Sand, Olive",
+                "Light jute bag with a cotton lining and an inner pocket. For the market and for books.");
     }
 
     private Category category(String name, String slug, ProductType type) {
@@ -198,7 +227,7 @@ public class DataSeeder implements ApplicationRunner {
         List<String> sizes = switch (category.getType()) {
             case PANJABI -> PANJABI_SIZES;
             case BELT -> BELT_SIZES;
-            case FABRIC, WALLET -> List.of("");
+            case FABRIC, WALLET, BAG -> List.of("");
         };
         List<String> colourList = List.of(colours.split(", "));
         int rows = colourList.size() * sizes.size();

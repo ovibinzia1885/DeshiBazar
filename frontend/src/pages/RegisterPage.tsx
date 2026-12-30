@@ -20,12 +20,12 @@ export function RegisterPage() {
           navigate(next, { replace: true })
         })}>
           <FormMessage>{form.message}</FormMessage>
-          <Input label="Full name" name="name" autoComplete="name" error={form.fields.name} />
-          <Input label="Username" name="username" autoComplete="username" autoCapitalize="none" error={form.fields.username} hint="Letters, digits, dot or underscore" />
-          <Input label="Email" name="email" type="email" autoComplete="email" error={form.fields.email} />
-          <Input label="Phone number" name="phone" type="tel" autoComplete="tel" placeholder="01712345678" error={form.fields.phone} />
-          <Input label="Password" name="password" type="password" autoComplete="new-password" error={form.fields.password} hint="At least 8 characters" />
-          <Input label="Password again" name="confirmPassword" type="password" autoComplete="new-password" error={form.fields.confirmPassword} />
+          <Input required label="Full name" name="name" autoComplete="name" error={form.fields.name} />
+          <Input required label="Username" name="username" autoComplete="username" autoCapitalize="none" error={form.fields.username} hint="Letters, digits, dot or underscore" />
+          <Input required label="Phone number" name="phone" type="tel" autoComplete="tel" placeholder="01712345678" error={form.fields.phone} />
+          <Input label="Email (optional)" name="email" type="email" autoComplete="email" error={form.fields.email} />
+          <Input required label="Password" name="password" type="password" autoComplete="new-password" error={form.fields.password} hint="At least 8 characters" />
+          <Input required label="Password again" name="confirmPassword" type="password" autoComplete="new-password" error={form.fields.confirmPassword} />
           <Button type="submit" busy={form.busy} className="w-full">Create account</Button>
         </form>
       </Card>

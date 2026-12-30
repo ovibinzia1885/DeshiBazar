@@ -1,11 +1,11 @@
 export interface Page<T> { items: T[]; page: number; size: number; total: number; pages: number }
 
 export interface User {
-  id: number; name: string; username: string; email: string; phone: string | null; admin: boolean; hasPassword: boolean
+  id: number; name: string; username: string; email: string | null; phone: string | null; admin: boolean; hasPassword: boolean
 }
 export interface Session { user: User | null; cartCount: number; googleLogin: boolean }
 
-export type ProductType = 'PANJABI' | 'FABRIC' | 'WALLET' | 'BELT'
+export type ProductType = 'PANJABI' | 'FABRIC' | 'WALLET' | 'BELT' | 'BAG'
 export interface Subcategory { id: number; name: string; products: number }
 export interface Category {
   id: number; name: string; slug: string; type: ProductType; image: string; subcategories: Subcategory[]
@@ -57,7 +57,7 @@ export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'SHIPPED' | 'DELIVERED' | 'C
 export type PaymentStatus = 'UNPAID' | 'SUBMITTED' | 'REJECTED' | 'PAID' | 'REFUND_DUE' | 'REFUNDED'
 export interface Order {
   id: number; orderNumber: string; status: Choice<OrderStatus>; paymentMethod: Choice<PaymentMethod>; paymentStatus: Choice<PaymentStatus>
-  transactionId: string | null; customerName: string; customerEmail: string; recipientName: string; phone: string
+  transactionId: string | null; customerName: string; customerEmail: string | null; recipientName: string; phone: string
   district: string; area: string; address: string; note: string | null
   subtotal: number; deliveryFee: number; onlineCharge: number; total: number; createdAt: string
   items: { productId: number; name: string; image: string; options: string; quantity: number; unitPrice: number; lineTotal: number }[]
@@ -71,9 +71,9 @@ export interface Support {
 }
 
 export interface Dashboard {
-  products: number; orders: number; customers: number; pendingOrders: number; paymentsToCheck: number; openRequests: number; latestOrders: Order[]
+  products: number; orders: number; customers: number; pendingOrders: number; paymentsToCheck: number; openRequests: number; defaultPassword: boolean; latestOrders: Order[]
 }
-export interface Customer { id: number; name: string; username: string; email: string; phone: string | null; createdAt: string }
+export interface Customer { id: number; name: string; username: string; email: string | null; phone: string | null; createdAt: string }
 export interface Settings {
   deliveryInsideDhaka: number; deliveryOutsideDhaka: number; onlineChargePercent: number; bkashNumber: string | null; nagadNumber: string | null
 }

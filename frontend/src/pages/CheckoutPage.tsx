@@ -17,19 +17,19 @@ export function CheckoutPage() {
   const addresses = useQuery(addressesQuery)
   const catalog = useQuery({ ...catalogQuery, refetchOnMount: 'always' })
   const [chosenAddress, setAddress] = useState<number | null>(null)
-  const [method, setMethod] = useState<PaymentMethod>('CASH_ON_DELIVERY')
+  const [method, setMethod] = useState<PaymentMethod | null>(null)
   const [adding, setAdding] = useState(false)
   const form = useSubmit()
 
   const loading = [cart, addresses, catalog].find((q) => !q.data)
   if (loading || !cart.data || !addresses.data || !catalog.data) return <Waiting query={loading ?? cart} />
-  if (cart.data.lines.length === 0) return <Empty title="Your cart is empty"><ButtonLink to="/products">Continue shopping</ButtonLink></Empty>
+  if (cart.data.lines.length === 0) return <Empty page title="Your cart is empty"><ButtonLink to="/products">Continue shopping</ButtonLink></Empty>
 
   const address = addresses.data.find((a) => a.id === chosenAddress) ?? addresses.data[0]
-  const payment = catalog.data.payments.find((p) => p.method === method)!
+  const payment = catalog.data.payments.find((p) => p.method === method)
   const { subtotal } = cart.data
   const delivery = !address ? null : address.district === 'Dhaka' ? catalog.data.deliveryInsideDhaka : catalog.data.deliveryOutsideDhaka
-  const charge = payment.online ? onlineCharge(subtotal, catalog.data.onlineChargePercent) : 0
+  const charge = payment?.online ? onlineCharge(subtotal, catalog.data.onlineChargePercent) : 0
   const total = sum(subtotal, delivery ?? 0, charge)
 
   return (
@@ -52,7 +52,7 @@ export function CheckoutPage() {
       <PageTitle>Checkout</PageTitle>
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_24rem]">
         <div className="space-y-6">
-          <Card title="Delivery address" action={<Button look="outline" small onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden />Add address</Button>}>
+          <Card title="Delivery address *" action={<Button look="outline" small onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden />Add address</Button>}>
             {addresses.data.length === 0 ? <p className="text-stone-600">Add an address, so that we know where to deliver.</p> : (
               <Choices wide label="Delivery address" value={address.id} onChange={setAddress} options={addresses.data.map((a) => ({
                 value: a.id,
@@ -61,18 +61,19 @@ export function CheckoutPage() {
             )}
             {form.fields.addressId && <p className="mt-2 font-medium text-red-700">{form.fields.addressId}</p>}
           </Card>
-          <Card title="Payment">
+          <Card title="How do you want to pay? *">
             <Choices wide label="Payment" value={method} onChange={setMethod} options={catalog.data.payments.map((p) => ({
               value: p.method, disabled: !p.available,
               label: <span className="flex flex-wrap items-center gap-x-3 gap-y-1"><strong>{p.label}</strong>{!p.available && <span className="text-sm">Not available yet</span>}{p.available && p.test && <Badge tone="amber">Test only</Badge>}</span>,
             }))} />
-            {payment.mobile && (
+            {form.fields.paymentMethod && <p className="mt-2 font-medium text-red-700">{form.fields.paymentMethod}</p>}
+            {payment?.mobile && (
               <div className="mt-4 space-y-4">
                 <Notice tone="green">Send <strong>{taka(total)}</strong> to the {payment.label} number <strong className="whitespace-nowrap select-all">{payment.number}</strong> with "Send Money". Then write the transaction ID from the message here. We check it before we send your order.</Notice>
                 <Input label="Transaction ID" name="transactionId" autoComplete="off" maxLength={12} error={form.fields.transactionId} placeholder="9F7G5H2K1L" />
               </div>
             )}
-            {payment.test && <Notice tone="amber" className="mt-4">Card payment is only a test for now. No money is taken, and you do not enter a card number.</Notice>}
+            {payment?.test && <Notice tone="amber" className="mt-4">Card payment is only a test for now. No money is taken, and you do not enter a card number.</Notice>}
           </Card>
           <Card><Textarea label="Note for the delivery (optional)" name="note" rows={2} maxLength={300} error={form.fields.note} /></Card>
         </div>
@@ -87,7 +88,7 @@ export function CheckoutPage() {
             <div className="border-t border-stone-200 pt-3 text-xl font-bold"><dt>Total</dt><dd>{taka(total)}</dd></div>
           </dl>
           <FormMessage>{form.message}</FormMessage>
-          <Button type="submit" busy={form.busy} disabled={!address || !cart.data.canCheckout} className="mt-3 w-full">{method === 'BANK_CARD' ? 'Order and pay' : 'Place order'}</Button>
+          <Button type="submit" busy={form.busy} disabled={!cart.data.canCheckout} className="mt-3 w-full">{method === 'BANK_CARD' ? 'Order and pay' : 'Place order'}</Button>
           {!cart.data.canCheckout && <p className="mt-3 text-red-700">Some items are not in stock any more. Please check your cart.</p>}
         </Card>
       </div>

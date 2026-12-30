@@ -77,10 +77,10 @@ function ProductForm({ product, categories }: { product?: Product; categories: C
             hint={<>Missing a type? <Link to="/admin/types" className="text-brand-700 underline">Add it here</Link> first.</>} />
           <Input label={isFabric ? 'Price per gaj (৳)' : 'Price (৳)'} name="price" type="number" min={1} step="0.01" defaultValue={product?.price} error={form.fields.price} />
           <Input label="Discount price (optional)" name="discountPrice" type="number" min={1} step="0.01" defaultValue={product?.discountPrice ?? ''} error={form.fields.discountPrice} />
-          {isFabric && <Input label="Lengths to choose, in gaj" name="lengths" defaultValue={product?.lengths.join(', ') || '2.5, 3, 3.5'} error={form.fields.lengths} hint="Separate them with a comma." />}
+          {isFabric && <Input label="Lengths to choose, in gaj" name="lengths" defaultValue={product?.lengths.join(', ') || '2, 2.25, 2.5, 3, 3.5'} error={form.fields.lengths} hint="Separate them with a comma." />}
           <label className="flex min-h-11 items-center gap-3 md:col-span-2">
             <input type="checkbox" name="featured" defaultChecked={product?.featured} className="size-5 accent-brand-600" />
-            Show on the home page{category.type === 'PANJABI' && ' and in the slider'}
+            Show on the home page{['PANJABI', 'WALLET', 'BAG'].includes(category.type) && ' and in the slider'}
           </label>
         </div>
       </Card>
