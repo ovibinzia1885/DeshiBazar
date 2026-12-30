@@ -56,6 +56,9 @@ class ShopApiTest extends ApiTestBase {
         assertThat(all.get("pages").asInt()).isEqualTo(2);
         assertThat(guest.get("/products?size=50").get("items").size()).isEqualTo(all.get("total").asInt());
         assertThat(guest.get("/products?size=100").get("size").asInt()).isEqualTo(100);
+        JsonNode secondPage = guest.get("/products?category=panjabi&size=6&page=1");
+        assertThat(secondPage.get("pages").asInt()).isEqualTo(2);
+        assertThat(secondPage.get("items").size()).isEqualTo(secondPage.get("total").asInt() - 6);
         assertThat(guest.get("/products?size=7").get("size").asInt()).isEqualTo(20);
 
         JsonNode panjabi = find(guest.get("/catalog").get("categories"), "slug", "panjabi");

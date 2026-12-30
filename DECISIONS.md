@@ -37,7 +37,9 @@
 - **Search** finds parts of words in any order, in name, type, category, description and colours in stock.
 - **Home page:** one row per category with its newest products (up to 20) and a scroll bar that is always visible, then
   all products with page numbers. A row that fits completely has no scroll bar.
-- **Page sizes** are 20, 50 and 100. The page numbers are shown even when everything fits on one page.
+- **Category pages** (Panjabi, Than Kapor, Wallet, Belt, Bag) show one row with a scroll bar and 6 products per page,
+  because a category has only 8 to 10 products now. 20, 50 and 100 can be chosen too.
+- **Page sizes** elsewhere are 20, 50 and 100. The page numbers are shown even when everything fits on one page.
 - **Pictures** are saved as 1000 x 1250 JPEG (4:5). A photo with nearly this shape is cropped by up to 12%. Any other photo
   stays complete, and the colours of its edges continue into the free space. The seeded pictures are drawings; they
   disappear from a product when its first real photo is added.

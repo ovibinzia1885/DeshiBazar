@@ -36,7 +36,8 @@ import java.util.stream.IntStream;
 public class ProductService {
 
     public static final String NO_IMAGE = "/images/no-image.svg";
-    public static final List<Integer> PAGE_SIZES = List.of(20, 50, 100);
+    public static final List<Integer> PAGE_SIZES = List.of(6, 20, 50, 100);
+    private static final int DEFAULT_PAGE_SIZE = 20;
     private static final List<ProductType> SLIDER_TYPES = List.of(ProductType.PANJABI, ProductType.WALLET, ProductType.BAG);
     private static final int MAX_IMAGES = 8;
     /** "new:0" in the list of images stands for the first uploaded file. */
@@ -78,7 +79,7 @@ public class ProductService {
     }
 
     public PageView<ProductCard> search(Filter filter, int page, int size) {
-        int pageSize = PAGE_SIZES.contains(size) ? size : PAGE_SIZES.getFirst();
+        int pageSize = PAGE_SIZES.contains(size) ? size : DEFAULT_PAGE_SIZE;
         Page<Product> found = products.findAll(matching(filter), PageRequest.of(Math.max(page, 0), pageSize));
         return new PageView<>(cards(found.getContent()), found.getNumber(), pageSize, found.getTotalElements(), found.getTotalPages());
     }
