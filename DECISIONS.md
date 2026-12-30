@@ -35,13 +35,11 @@
 - **Bag** is a new category, because the slider should show bags. Its 4 products and the 2 shirt cloths are samples with
   drawings and invented prices.
 - **Search** finds parts of words in any order, in name, type, category, description and colours in stock.
-- **Home page:** one row per category with its newest products (up to 20) and a scroll bar that is always visible, then
-  all products with page numbers. A row only shows whole products: 2 on a phone, 3 on a
-  tablet, and on a laptop all 4, 5 or 6 products of a page. The bar is also shown when everything fits, because every
-  list of products should have one. A list of more than 10 products has two lines.
-- **Category pages** (Panjabi, Than Kapor, Wallet, Belt, Bag) show one row with a scroll bar and 6 products per page,
-  because a category has only 8 to 10 products now. 20, 50 and 100 can be chosen too.
-- **Page sizes** elsewhere are 20, 50 and 100. The page numbers are shown even when everything fits on one page.
+- **Every page of products has 8 products**, in two lines of 4 on a laptop and 2 per line on a phone. The number is fixed.
+  The home page shows the newest 8 of each category, then all products with page numbers.
+- **No scroll bars** in the lists of products. The slider moves with its arrows, by itself, or with a finger.
+- **Zoom:** the picture on the product page goes from 100% to 300% in steps of 50%, with buttons, a double click or two
+  fingers. A bigger picture can be dragged. More than 300% would only show a blurred picture.
 - **Pictures** are saved as 1000 x 1250 JPEG (4:5). A photo with nearly this shape is cropped by up to 12%. Any other photo
   stays complete, and the colours of its edges continue into the free space. The seeded pictures are drawings; they
   disappear from a product when its first real photo is added.
@@ -49,6 +47,11 @@
 ## Orders and payment
 - **Delivery** costs 70 BDT for the district Dhaka and 150 BDT for all others. Both can be changed. The free delivery of
   version 1 was removed, because the new rule does not mention it.
+- **Than kapor goes by courier:** when the cart has than kapor, the customer chooses a courier, and its charge (inside or
+  outside Dhaka) is the delivery charge of the whole order. Orders without than kapor keep the normal charge. Without an
+  active courier the normal charge is used for all. The order keeps the name of the courier.
+- **First courier charges** are for up to 1 kg, December 2026: Pathao 80/140 and Paperfly 70/130 from their own pages,
+  Steadfast 75/135 from an article. No charge was found for RedX, so it is not in the list. Weight is not calculated.
 - **Online charge** is a percentage for bKash, Nagad and card, rounded to whole taka. It starts at 0, because no rate was
   given. Cash on Delivery never has it.
 - **bKash and Nagad:** the customer sends the money and writes the transaction ID. The admin compares it with the real

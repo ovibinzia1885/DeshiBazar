@@ -36,8 +36,7 @@ import java.util.stream.IntStream;
 public class ProductService {
 
     public static final String NO_IMAGE = "/images/no-image.svg";
-    public static final List<Integer> PAGE_SIZES = List.of(6, 20, 50, 100);
-    private static final int DEFAULT_PAGE_SIZE = 20;
+    public static final int PAGE_SIZE = 8;
     private static final List<ProductType> SLIDER_TYPES = List.of(ProductType.PANJABI, ProductType.WALLET, ProductType.BAG);
     private static final int MAX_IMAGES = 8;
     /** "new:0" in the list of images stands for the first uploaded file. */
@@ -78,10 +77,9 @@ public class ProductService {
         return new HomeView(cards(slides()), featured);
     }
 
-    public PageView<ProductCard> search(Filter filter, int page, int size) {
-        int pageSize = PAGE_SIZES.contains(size) ? size : DEFAULT_PAGE_SIZE;
-        Page<Product> found = products.findAll(matching(filter), PageRequest.of(Math.max(page, 0), pageSize));
-        return new PageView<>(cards(found.getContent()), found.getNumber(), pageSize, found.getTotalElements(), found.getTotalPages());
+    public PageView<ProductCard> search(Filter filter, int page) {
+        Page<Product> found = products.findAll(matching(filter), PageRequest.of(Math.max(page, 0), PAGE_SIZE));
+        return new PageView<>(cards(found.getContent()), found.getNumber(), PAGE_SIZE, found.getTotalElements(), found.getTotalPages());
     }
 
     /** A panjabi, a wallet, a bag, the next panjabi and so on. */
@@ -104,7 +102,7 @@ public class ProductService {
     }
 
     public List<ProductCard> related(Long id) {
-        return cards(products.findTop5ByCategoryIdAndIdNotOrderByIdDesc(find(id).getCategory().getId(), id));
+        return cards(products.findTop4ByCategoryIdAndIdNotOrderByIdDesc(find(id).getCategory().getId(), id));
     }
 
     /** Products that contain at least one of the words, in stock first. */

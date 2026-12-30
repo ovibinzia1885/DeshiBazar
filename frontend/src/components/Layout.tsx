@@ -216,6 +216,7 @@ function Footer() {
             <p className="font-semibold text-white">Delivery</p>
             <p>Inside Dhaka {taka(data.deliveryInsideDhaka)}</p>
             <p>Outside Dhaka {taka(data.deliveryOutsideDhaka)}</p>
+            {data.couriers.length > 0 && <p>Than kapor: charge of the courier you choose</p>}
             <p className="mt-4 font-semibold text-white">Payment</p>
             <p>{data.payments.filter((p) => p.available).map((p) => p.label).join(', ')}</p>
           </div>

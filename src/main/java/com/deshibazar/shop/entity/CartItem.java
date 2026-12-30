@@ -47,6 +47,10 @@ public class CartItem {
         return length != null ? length : BigDecimal.ONE;
     }
 
+    public boolean isFabric() {
+        return variant.getProduct().getCategory().getType() == ProductType.FABRIC;
+    }
+
     public BigDecimal stockNeeded() {
         return stockPerUnit().multiply(BigDecimal.valueOf(quantity));
     }

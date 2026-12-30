@@ -21,7 +21,7 @@ export function OrderDetails({ order }: { order: Order }) {
         </ul>
         <dl className="mt-2 space-y-2 border-t border-stone-200 pt-4 [&>div]:flex [&>div]:justify-between">
           <div><dt>Products</dt><dd>{taka(order.subtotal)}</dd></div>
-          <div><dt>Delivery</dt><dd>{taka(order.deliveryFee)}</dd></div>
+          <div><dt>Delivery{order.courier && ` (${order.courier})`}</dt><dd>{taka(order.deliveryFee)}</dd></div>
           {order.onlineCharge > 0 && <div><dt>Online charge</dt><dd>{taka(order.onlineCharge)}</dd></div>}
           <div className="text-xl font-bold"><dt>Total</dt><dd>{taka(order.total)}</dd></div>
         </dl>
@@ -35,6 +35,7 @@ export function OrderDetails({ order }: { order: Order }) {
           <p className="font-semibold">{order.recipientName}</p>
           <p>{order.phone}</p>
           <p>{[order.address, order.area, order.district].filter(Boolean).join(', ')}</p>
+          {order.courier && <p className="mt-2 font-medium">Courier: {order.courier}</p>}
           {order.note && <p className="mt-2 text-stone-600">Note: {order.note}</p>}
         </Card>
       </div>

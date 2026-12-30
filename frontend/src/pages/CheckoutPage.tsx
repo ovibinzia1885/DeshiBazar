@@ -8,7 +8,7 @@ import { Badge, Button, ButtonLink, Card, Dialog, Empty, FormMessage, Input, Not
 import { api } from '../lib/api'
 import { onlineCharge, sum, taka } from '../lib/format'
 import { addressesQuery, cartQuery, catalogQuery, orderQuery, sessionQuery } from '../lib/queries'
-import type { Order, PaymentMethod } from '../lib/types'
+import type { Courier, Order, PaymentMethod } from '../lib/types'
 
 export function CheckoutPage() {
   const navigate = useNavigate()
@@ -17,6 +17,7 @@ export function CheckoutPage() {
   const addresses = useQuery(addressesQuery)
   const catalog = useQuery({ ...catalogQuery, refetchOnMount: 'always' })
   const [chosenAddress, setAddress] = useState<number | null>(null)
+  const [chosenCourier, setCourier] = useState<number | null>(null)
   const [method, setMethod] = useState<PaymentMethod | null>(null)
   const [adding, setAdding] = useState(false)
   const form = useSubmit()
@@ -28,14 +29,19 @@ export function CheckoutPage() {
   const address = addresses.data.find((a) => a.id === chosenAddress) ?? addresses.data[0]
   const payment = catalog.data.payments.find((p) => p.method === method)
   const { subtotal } = cart.data
-  const delivery = !address ? null : address.district === 'Dhaka' ? catalog.data.deliveryInsideDhaka : catalog.data.deliveryOutsideDhaka
+  const inside = address?.district === 'Dhaka'
+  // Than kapor is delivered by a courier of the customer's choice, everything else for the normal charge.
+  const couriers = cart.data.hasFabric ? catalog.data.couriers : []
+  const courier = couriers.find((c) => c.id === chosenCourier)
+  const chargeOf = (c: Courier) => (inside ? c.insideDhaka : c.outsideDhaka)
+  const delivery = !address ? null : couriers.length ? (courier ? chargeOf(courier) : null) : inside ? catalog.data.deliveryInsideDhaka : catalog.data.deliveryOutsideDhaka
   const charge = payment?.online ? onlineCharge(subtotal, catalog.data.onlineChargePercent) : 0
   const total = sum(subtotal, delivery ?? 0, charge)
 
   return (
     <form className="space-y-6" onSubmit={form.onSubmit(async (v) => {
       try {
-        const order = await api<Order>('/orders', 'POST', { addressId: address?.id ?? null, note: v.note, paymentMethod: method, transactionId: v.transactionId, expectedTotal: total })
+        const order = await api<Order>('/orders', 'POST', { addressId: address?.id ?? null, note: v.note, paymentMethod: method, transactionId: v.transactionId, courierId: courier?.id ?? null, expectedTotal: total })
         client.setQueryData(orderQuery(order.orderNumber).queryKey, order)
         navigate(method === 'BANK_CARD' ? `/pay/${order.orderNumber}` : `/orders/${order.orderNumber}?placed=1`, { replace: true })
         void client.invalidateQueries({ queryKey: cartQuery.queryKey, refetchType: 'none' })
@@ -61,6 +67,16 @@ export function CheckoutPage() {
             )}
             {form.fields.addressId && <p className="mt-2 font-medium text-red-700">{form.fields.addressId}</p>}
           </Card>
+          {couriers.length > 0 && (
+            <Card title="Courier service *">
+              <p className="mb-3 text-stone-600">Your order has than kapor. The delivery charge depends on the courier.</p>
+              <Choices wide label="Courier service" value={courier?.id ?? null} onChange={setCourier} options={couriers.map((c) => ({
+                value: c.id,
+                label: <span className="flex justify-between gap-4"><strong>{c.name}</strong><span>{address ? taka(chargeOf(c)) : `${taka(c.insideDhaka)} / ${taka(c.outsideDhaka)}`}</span></span>,
+              }))} />
+              {!courier && form.fields.courierId && <p className="mt-2 font-medium text-red-700">{form.fields.courierId}</p>}
+            </Card>
+          )}
           <Card title="How do you want to pay? *">
             <Choices wide label="Payment" value={method} onChange={setMethod} options={catalog.data.payments.map((p) => ({
               value: p.method, disabled: !p.available,
@@ -83,11 +99,11 @@ export function CheckoutPage() {
           </ul>
           <dl className="space-y-2 py-4 [&>div]:flex [&>div]:justify-between">
             <div><dt>Products</dt><dd>{taka(subtotal)}</dd></div>
-            <div><dt>Delivery{address && ` (${address.district === 'Dhaka' ? 'inside' : 'outside'} Dhaka)`}</dt><dd>{delivery === null ? 'Add address' : taka(delivery)}</dd></div>
+            <div><dt>Delivery{address && ` (${inside ? 'inside' : 'outside'} Dhaka)`}</dt><dd>{delivery !== null ? taka(delivery) : address ? 'Choose courier' : 'Add address'}</dd></div>
             {charge > 0 && <div><dt>Online charge ({catalog.data.onlineChargePercent}%)</dt><dd>{taka(charge)}</dd></div>}
             <div className="border-t border-stone-200 pt-3 text-xl font-bold"><dt>Total</dt><dd>{taka(total)}</dd></div>
           </dl>
-          <FormMessage>{form.message}</FormMessage>
+          <FormMessage>{courier && form.fields.courierId ? '' : form.message}</FormMessage>
           <Button type="submit" busy={form.busy} disabled={!cart.data.canCheckout} className="mt-3 w-full">{method === 'BANK_CARD' ? 'Order and pay' : 'Place order'}</Button>
           {!cart.data.canCheckout && <p className="mt-3 text-red-700">Some items are not in stock any more. Please check your cart.</p>}
         </Card>

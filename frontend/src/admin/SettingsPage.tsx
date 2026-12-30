@@ -3,6 +3,7 @@ import { Button, Card, FormMessage, Input, notify, PageTitle, useSubmit, Waiting
 import { api } from '../lib/api'
 import { catalogQuery } from '../lib/queries'
 import type { Settings } from '../lib/types'
+import { CouriersCard } from './CouriersCard'
 
 export function SettingsPage() {
   const client = useQueryClient()
@@ -23,6 +24,7 @@ export function SettingsPage() {
       })}>
         <FormMessage>{form.message}</FormMessage>
         <Card title="Delivery charge">
+          <p className="mb-3 text-stone-600">For every order without than kapor.</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <Input label="Inside Dhaka (৳)" name="deliveryInsideDhaka" {...money} defaultValue={s.deliveryInsideDhaka} error={form.fields.deliveryInsideDhaka} hint="For the district Dhaka" />
             <Input label="Outside Dhaka (৳)" name="deliveryOutsideDhaka" {...money} defaultValue={s.deliveryOutsideDhaka} error={form.fields.deliveryOutsideDhaka} hint="For all other districts" />
@@ -37,6 +39,7 @@ export function SettingsPage() {
         </Card>
         <Button type="submit" busy={form.busy}>Save settings</Button>
       </form>
+      <CouriersCard />
     </>
   )
 }

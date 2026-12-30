@@ -52,14 +52,12 @@ class ShopApiTest extends ApiTestBase {
     void productsAreFilteredSortedAndPaged() {
         ApiClient guest = guest();
         JsonNode all = guest.get("/products");
-        assertThat(all.get("items")).hasSize(20);
-        assertThat(all.get("pages").asInt()).isEqualTo(2);
-        assertThat(guest.get("/products?size=50").get("items").size()).isEqualTo(all.get("total").asInt());
-        assertThat(guest.get("/products?size=100").get("size").asInt()).isEqualTo(100);
-        JsonNode secondPage = guest.get("/products?category=panjabi&size=6&page=1");
+        assertThat(all.get("items")).hasSize(8);
+        assertThat(all.get("pages").asInt()).isEqualTo((all.get("total").asInt() + 7) / 8);
+        JsonNode secondPage = guest.get("/products?category=panjabi&page=1");
         assertThat(secondPage.get("pages").asInt()).isEqualTo(2);
-        assertThat(secondPage.get("items").size()).isEqualTo(secondPage.get("total").asInt() - 6);
-        assertThat(guest.get("/products?size=7").get("size").asInt()).isEqualTo(20);
+        assertThat(secondPage.get("items").size()).isEqualTo(secondPage.get("total").asInt() - 8);
+        assertThat(guest.get("/products?size=50").get("items")).hasSize(8);
 
         JsonNode panjabi = find(guest.get("/catalog").get("categories"), "slug", "panjabi");
         JsonNode holud = find(panjabi.get("subcategories"), "name", "Holud");

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
+import { CourierCharges } from '../components/CourierCharges'
 import { ProductImage } from '../components/ProductCard'
 import { ButtonLink, Card, Empty, notifyError, PageTitle, Quantity, Waiting } from '../components/ui'
 import { taka } from '../lib/format'
@@ -11,7 +12,7 @@ export function CartPage() {
   const change = useCartChange()
   const { data: catalog } = useCatalog()
   if (!cart.data) return <Waiting query={cart} />
-  const { lines, subtotal, canCheckout } = cart.data
+  const { lines, subtotal, canCheckout, hasFabric } = cart.data
   if (lines.length === 0) {
     return <><PageTitle>Your cart</PageTitle><div className="mt-6"><Empty title="Your cart is empty" text="Find something you like and put it in the cart."><ButtonLink to="/products">Continue shopping</ButtonLink></Empty></div></>
   }
@@ -41,7 +42,9 @@ export function CartPage() {
         </ul>
         <Card title="Summary" className="lg:sticky lg:top-36">
           <p className="flex justify-between text-lg"><span>Products</span><strong>{taka(subtotal)}</strong></p>
-          {catalog && <p className="mt-2 text-sm text-stone-600">Delivery: {taka(catalog.deliveryInsideDhaka)} inside Dhaka, {taka(catalog.deliveryOutsideDhaka)} outside Dhaka. It is added on the next page.</p>}
+          {catalog && hasFabric && catalog.couriers.length > 0 ? (
+            <div className="mt-3 text-stone-600"><p className="text-sm">Than kapor is sent by courier. You choose one on the next page.</p><CourierCharges couriers={catalog.couriers} /></div>
+          ) : catalog && <p className="mt-2 text-sm text-stone-600">Delivery: {taka(catalog.deliveryInsideDhaka)} inside Dhaka, {taka(catalog.deliveryOutsideDhaka)} outside Dhaka. It is added on the next page.</p>}
           <div className="mt-5 grid gap-3">
             {canCheckout ? <ButtonLink to="/checkout">Go to checkout</ButtonLink> : <p className="rounded-lg bg-red-50 p-3 text-red-900">Please fix the items marked in red first.</p>}
             <ButtonLink look="outline" to="/products"><ArrowLeft className="size-4" aria-hidden />Continue shopping</ButtonLink>

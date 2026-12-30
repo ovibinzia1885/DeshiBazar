@@ -1,0 +1,66 @@
+import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
+import { useRef, useState, type PointerEvent } from 'react'
+import { ProductImage } from './ProductCard'
+import { cx } from './ui'
+
+const MAX = 3
+const STEP = 0.5
+const START = { scale: 1, x: 0, y: 0 }
+type View = typeof START
+type Point = { x: number; y: number }
+
+/** A picture with buttons to zoom in and out. A bigger picture can be dragged; two fingers and a double click zoom too. */
+export function ZoomImage({ src, alt }: { src: string; alt: string }) {
+  const [view, setView] = useState(START)
+  const frame = useRef<HTMLDivElement>(null)
+  const pointers = useRef(new Map<number, Point>())
+  const zoomed = view.scale > 1
+
+  /** Keeps the scale in its limits and the picture over the whole frame. */
+  function fit({ scale, x, y }: View): View {
+    const box = frame.current!
+    const s = Math.min(MAX, Math.max(1, scale))
+    const [right, down] = [(box.clientWidth * (s - 1)) / 2, (box.clientHeight * (s - 1)) / 2]
+    return { scale: s, x: Math.min(right, Math.max(-right, x)), y: Math.min(down, Math.max(-down, y)) }
+  }
+  const zoom = (to: (scale: number) => number) => setView((v) => {
+    const scale = Math.min(MAX, Math.max(1, to(v.scale)))
+    return fit({ scale, x: (v.x * scale) / v.scale, y: (v.y * scale) / v.scale })
+  })
+
+  function down(e: PointerEvent) {
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (zoomed || pointers.current.size > 1) frame.current!.setPointerCapture(e.pointerId)
+  }
+  function move(e: PointerEvent) {
+    const before = pointers.current.get(e.pointerId)
+    if (!before) return
+    const now = { x: e.clientX, y: e.clientY }
+    const other = [...pointers.current].find(([id]) => id !== e.pointerId)?.[1]
+    pointers.current.set(e.pointerId, now)
+    if (other) {
+      const distance = (p: Point) => Math.max(1, Math.hypot(p.x - other.x, p.y - other.y))
+      zoom((scale) => (scale * distance(now)) / distance(before))
+    } else {
+      setView((v) => fit({ ...v, x: v.x + now.x - before.x, y: v.y + now.y - before.y }))
+    }
+  }
+  const up = (e: PointerEvent) => pointers.current.delete(e.pointerId)
+
+  const button = 'grid size-11 place-items-center rounded-lg hover:bg-brand-50 disabled:opacity-40'
+  return (
+    <div className="relative">
+      <div ref={frame} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={up}
+        onDoubleClick={() => (zoomed ? setView(START) : zoom(() => 2))}
+        className={cx('overflow-hidden rounded-lg select-none', zoomed ? 'cursor-grab touch-none active:cursor-grabbing' : 'cursor-zoom-in touch-pan-y')}>
+        <div className="pointer-events-none" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}><ProductImage src={src} alt={alt} eager /></div>
+      </div>
+      <div role="group" aria-label="Zoom" className="absolute right-2 bottom-2 flex items-center rounded-lg bg-white/95 shadow-md">
+        <button type="button" aria-label="Zoom out" title="Zoom out" disabled={!zoomed} onClick={() => zoom((s) => s - STEP)} className={button}><ZoomOut className="size-5" aria-hidden /></button>
+        <span role="status" className="w-12 text-center text-sm font-semibold tabular-nums">{Math.round(view.scale * 100)}%</span>
+        <button type="button" aria-label="Zoom in" title="Zoom in" disabled={view.scale >= MAX} onClick={() => zoom((s) => s + STEP)} className={button}><ZoomIn className="size-5" aria-hidden /></button>
+        <button type="button" aria-label="Normal size" title="Normal size" disabled={!zoomed} onClick={() => setView(START)} className={button}><RotateCcw className="size-5" aria-hidden /></button>
+      </div>
+    </div>
+  )
+}

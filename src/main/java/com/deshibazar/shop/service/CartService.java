@@ -55,7 +55,8 @@ public class CartService {
         }).toList();
         return new CartView(lines, lines.stream().map(CartLine::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add),
                 lines.stream().mapToInt(CartLine::quantity).sum(),
-                !lines.isEmpty() && lines.stream().allMatch(CartLine::available));
+                !lines.isEmpty() && lines.stream().allMatch(CartLine::available),
+                items.stream().anyMatch(CartItem::isFabric));
     }
 
     @Transactional(readOnly = true)

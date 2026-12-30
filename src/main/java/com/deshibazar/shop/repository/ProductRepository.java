@@ -14,7 +14,7 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     List<Product> findTop4ByFeaturedTrueAndCategoryTypeOrderByIdDesc(ProductType type);
 
-    List<Product> findTop5ByCategoryIdAndIdNotOrderByIdDesc(Long categoryId, Long id);
+    List<Product> findTop4ByCategoryIdAndIdNotOrderByIdDesc(Long categoryId, Long id);
 
     /** Subcategory id and how many products it has. */
     @Query("select p.subcategory.id, count(p) from Product p where p.subcategory is not null group by p.subcategory.id")

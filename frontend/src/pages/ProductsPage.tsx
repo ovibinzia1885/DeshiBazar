@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
-import { ProductRow } from '../components/ScrollRow'
+import { ProductGrid } from '../components/ProductGrid'
 import { Button, Empty, ListPager, PageTitle, Select, Waiting } from '../components/ui'
 import { api } from '../lib/api'
 import { useCatalog } from '../lib/queries'
@@ -10,18 +10,14 @@ const SORTS = [
   { value: 'new', label: 'Newest first' }, { value: 'price_asc', label: 'Price: low to high' },
   { value: 'price_desc', label: 'Price: high to low' }, { value: 'name', label: 'Name' },
 ]
-const SIZES = ['6', '20', '50', '100'].map((n) => ({ value: n, label: `${n} per page` }))
 const ALL = 'all'
 
-/** One category has 6 products per page, all products and search results have 20.
+/** Every page has 8 products.
     All filters are in the address, so a page can be shared and the back button works. */
 export function ProductsPage() {
   const [params, setParams] = useSearchParams()
   const categories = useCatalog().data?.categories ?? []
-  const oneCategory = params.has('category')
-  const defaultSize = oneCategory ? '6' : '20'
-  const size = params.get('size') ?? defaultSize
-  const query = new URLSearchParams([...[...params].filter(([key]) => key !== 'size'), ['size', size]]).toString()
+  const query = params.toString()
   const products = useQuery({ queryKey: ['products', query], queryFn: () => api<Page<ProductCard>>('/products?' + query), placeholderData: keepPreviousData })
 
   const category = categories.find((c) => c.slug === params.get('category'))
@@ -47,7 +43,7 @@ export function ProductsPage() {
         <p className="mt-1 text-stone-600" aria-live="polite">{products.data && `${products.data.total} product${products.data.total === 1 ? '' : 's'}`}</p>
       </div>
       <div className="flex flex-wrap items-center gap-3 border-y border-stone-200 py-4 *:max-sm:w-full">
-        <Select hideLabel label="Category" className="sm:w-44" value={category?.slug ?? ALL} onChange={(v) => change({ category: v, type: '', size: '' })}
+        <Select hideLabel label="Category" className="sm:w-44" value={category?.slug ?? ALL} onChange={(v) => change({ category: v, type: '' })}
           options={[{ value: ALL, label: 'All products' }, ...categories.map((c) => ({ value: c.slug, label: c.name }))]} />
         {category && (
           <Select hideLabel label="Type" className="sm:w-48" value={type ? String(type.id) : ALL} onChange={(v) => change({ type: v })}
@@ -69,7 +65,7 @@ export function ProductsPage() {
         <Empty title="No products found" text="Try another word, type or price."><Button onClick={() => setParams({})}>Show all products</Button></Empty>
       ) : (
         <div className={products.isPlaceholderData ? 'opacity-50' : ''}>
-          <ProductRow key={products.data.items[0].id} label={title} products={products.data.items} fit={products.data.pages > 1 ? products.data.size : undefined} />
+          <ProductGrid label={title} products={products.data.items} />
         </div>
       )}
       {products.data && (
@@ -78,9 +74,7 @@ export function ProductsPage() {
           if (p) next.set('page', String(p))
           else next.delete('page')
           setParams(next)
-        }}>
-          <Select hideLabel label="Products per page" className="w-40" value={size} onChange={(v) => change({ size: v === defaultSize ? '' : v })} options={oneCategory ? SIZES : SIZES.slice(1)} />
-        </ListPager>
+        }} />
       )}
     </div>
   )

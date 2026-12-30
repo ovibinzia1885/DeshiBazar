@@ -55,6 +55,10 @@ public class Order {
     @Column(length = 300)
     private String note;
 
+    /** The courier the customer chose. Only orders with than kapor have one. */
+    @Column(length = 40)
+    private String courier;
+
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal subtotal;
 
@@ -119,6 +123,8 @@ public class Order {
     public String getArea() { return area; }
     public String getAddress() { return address; }
     public String getNote() { return note; }
+    public String getCourier() { return courier; }
+    public void setCourier(String courier) { this.courier = courier; }
     public BigDecimal getSubtotal() { return subtotal; }
     public BigDecimal getDeliveryFee() { return deliveryFee; }
     public BigDecimal getOnlineCharge() { return onlineCharge; }

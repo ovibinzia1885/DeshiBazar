@@ -3,6 +3,7 @@ package com.deshibazar.shop.controller;
 import com.deshibazar.shop.dto.Requests;
 import com.deshibazar.shop.dto.Views.*;
 import com.deshibazar.shop.entity.OrderStatus;
+import com.deshibazar.shop.entity.Courier;
 import com.deshibazar.shop.entity.ShopSettings;
 import com.deshibazar.shop.service.*;
 import jakarta.validation.Valid;
@@ -26,10 +27,12 @@ public class AdminController {
     private final ReviewService reviewService;
     private final SupportService supportService;
     private final SettingsService settingsService;
+    private final CourierService courierService;
 
     public AdminController(DashboardService dashboardService, ProductService productService, CatalogService catalogService,
                            OrderService orderService, UserService userService, ReviewService reviewService,
-                           SupportService supportService, SettingsService settingsService) {
+                           SupportService supportService, SettingsService settingsService,
+                           CourierService courierService) {
         this.dashboardService = dashboardService;
         this.productService = productService;
         this.catalogService = catalogService;
@@ -38,6 +41,7 @@ public class AdminController {
         this.reviewService = reviewService;
         this.supportService = supportService;
         this.settingsService = settingsService;
+        this.courierService = courierService;
     }
 
     @GetMapping("/dashboard")
@@ -123,6 +127,26 @@ public class AdminController {
     @PutMapping("/support/{id}")
     void answerSupport(@PathVariable Long id, @Valid @RequestBody Requests.SupportAnswer data) {
         supportService.answer(id, data);
+    }
+
+    @GetMapping("/couriers")
+    List<Courier> couriers() {
+        return courierService.all();
+    }
+
+    @PostMapping("/couriers")
+    void addCourier(@Valid @RequestBody Requests.CourierData data) {
+        courierService.add(data);
+    }
+
+    @PutMapping("/couriers/{id}")
+    void updateCourier(@PathVariable Long id, @Valid @RequestBody Requests.CourierData data) {
+        courierService.update(id, data);
+    }
+
+    @DeleteMapping("/couriers/{id}")
+    void deleteCourier(@PathVariable Long id) {
+        courierService.delete(id);
     }
 
     @GetMapping("/settings")

@@ -4,6 +4,7 @@
 - **Google sign-in:** create the client and set the two values (README). It was tested with a simulated Google only.
 - **AI Review:** sign in or set a key, then `AI_ENABLED=true` (README). A real answer from Claude was not tested.
 - **bKash and Nagad numbers** in the admin panel, under Charges & payment.
+- **Courier charges** for than kapor: compare them with your own contract, in the admin panel under Charges & payment.
 - **Real card payment:** a contract with a payment company such as SSLCommerz, then its connection must be built.
 - **Real stock** per colour and size, and real product photos.
 

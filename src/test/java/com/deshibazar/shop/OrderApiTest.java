@@ -53,6 +53,41 @@ class OrderApiTest extends ApiTestBase {
     }
 
     @Test
+    void thanKaporHasTheChargeOfTheChosenCourier() {
+        ApiClient customer = customer();
+        JsonNode cloth = firstProduct("panjabi-than-kapor");
+        JsonNode courier = find(guest().get("/catalog").get("couriers"), "name", "Steadfast Courier");
+        JsonNode cart = customer.post("/cart", map("variantId", firstVariant(cloth), "quantity", 1, "length", cloth.at("/lengths/0").decimalValue()), 200);
+        assertThat(cart.get("hasFabric").asBoolean()).isTrue();
+        Map<String, Object> data = checkout(customer, "CASH_ON_DELIVERY", null, cart.get("subtotal").asDouble() + 70);
+        assertThat(customer.post("/orders", data, 400).get("fields").has("courierId")).isTrue();
+        data.put("courierId", courier.get("id").asLong());
+        assertThat(customer.post("/orders", data, 400).get("message").asText()).contains("total");
+        data.put("expectedTotal", cart.get("subtotal").asDouble() + 75);
+        JsonNode order = customer.post("/orders", data, 201);
+        assertThat(order.get("deliveryFee").asInt()).isEqualTo(75);
+        assertThat(order.get("courier").asText()).isEqualTo("Steadfast Courier");
+    }
+
+    @Test
+    void otherProductsIgnoreTheCourier() {
+        ApiClient customer = customer();
+        JsonNode order = order(customer, firstProduct("wallet"), "CASH_ON_DELIVERY", null, 201);
+        assertThat(order.get("deliveryFee").asInt()).isEqualTo(70);
+        assertThat(order.get("courier").isNull()).isTrue();
+    }
+
+    @Test
+    void withoutAnActiveCourierThanKaporHasTheNormalCharge() {
+        ApiClient admin = admin();
+        for (JsonNode c : admin.get("/admin/couriers")) {
+            admin.put("/admin/couriers/" + c.get("id").asLong(), map("name", c.get("name").asText(), "insideDhaka", 80, "outsideDhaka", 140, "active", false), 200);
+        }
+        JsonNode order = order(customer(), firstProduct("panjabi-than-kapor"), "CASH_ON_DELIVERY", null, 201);
+        assertThat(order.get("deliveryFee").asInt()).isEqualTo(70);
+    }
+
+    @Test
     void cancellingGivesTheStockBack() {
         JsonNode product = firstProduct("belt");
         JsonNode order = order(customer(), product, "CASH_ON_DELIVERY", null, 201);

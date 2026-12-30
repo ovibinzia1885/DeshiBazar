@@ -27,19 +27,21 @@ public class CatalogService {
     private final SubcategoryRepository subcategories;
     private final ProductRepository products;
     private final SettingsService settingsService;
+    private final CourierService courierService;
 
     public CatalogService(CategoryRepository categories, SubcategoryRepository subcategories, ProductRepository products,
-                          SettingsService settingsService) {
+                          SettingsService settingsService, CourierService courierService) {
         this.categories = categories;
         this.subcategories = subcategories;
         this.products = products;
         this.settingsService = settingsService;
+        this.courierService = courierService;
     }
 
     public CatalogView catalog() {
         ShopSettings s = settingsService.get();
         return new CatalogView(categories(), Districts.ALL, s.getDeliveryInsideDhaka(), s.getDeliveryOutsideDhaka(),
-                s.getOnlineChargePercent(), settingsService.paymentOptions());
+                s.getOnlineChargePercent(), settingsService.paymentOptions(), courierService.active());
     }
 
     private List<CategoryView> categories() {

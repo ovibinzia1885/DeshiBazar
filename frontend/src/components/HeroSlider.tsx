@@ -3,12 +3,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { ProductCard } from '../lib/types'
 import { Price, ProductImage } from './ProductCard'
-import { ScrollRow } from './ScrollRow'
 import { ButtonLink } from './ui'
 
 /** Two featured products at a time: panjabi, wallets and bags. The admin panel decides which ones are featured. */
 export function HeroSlider({ slides }: { slides: ProductCard[] }) {
-  const track = useRef<HTMLDivElement>(null)
+  const track = useRef<HTMLUListElement>(null)
   const [playing, setPlaying] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [held, setHeld] = useState(false)
 
@@ -49,7 +48,7 @@ export function HeroSlider({ slides }: { slides: ProductCard[] }) {
         )}
       </div>
       <div className="min-w-0" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
-        <ScrollRow dark label="Featured products" listRef={track}>
+        <ul ref={track} aria-label="Featured products" className="relative flex snap-x snap-mandatory gap-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {slides.map((p, i) => (
           <li key={p.id} className="w-[calc(50%-0.5rem)] shrink-0 snap-start">
             <Link to={`/product/${p.id}`} className="block h-full rounded-xl bg-white p-2 text-stone-900 -outline-offset-4 sm:p-3">
@@ -60,7 +59,7 @@ export function HeroSlider({ slides }: { slides: ProductCard[] }) {
             </Link>
           </li>
         ))}
-        </ScrollRow>
+        </ul>
       </div>
     </section>
   )

@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { HeroSlider } from '../components/HeroSlider'
-import { ProductRow } from '../components/ScrollRow'
+import { ProductGrid } from '../components/ProductGrid'
 import { ButtonLink, ListPager, Waiting } from '../components/ui'
 import { api } from '../lib/api'
 import { useCatalog } from '../lib/queries'
@@ -51,7 +51,7 @@ function CategoryRow({ category: c }: { category: Category }) {
         <h2 className="text-2xl font-bold">{c.name}</h2>
         <ButtonLink look="quiet" to={`/products?category=${c.slug}`}>See all {data.total}</ButtonLink>
       </div>
-      <ProductRow label={c.name} products={data.items} />
+      <ProductGrid label={c.name} products={data.items} />
     </section>
   )
 }
@@ -65,7 +65,7 @@ function AllProducts() {
       <h2 className="mb-5 text-2xl font-bold">All products</h2>
       {!products.data ? <Waiting query={products} /> : (
         <div className="space-y-8">
-          <div className={products.isPlaceholderData ? 'opacity-50' : ''}><ProductRow key={products.data.page} label="All products" products={products.data.items} /></div>
+          <div className={products.isPlaceholderData ? 'opacity-50' : ''}><ProductGrid label="All products" products={products.data.items} /></div>
           <ListPager list={products.data} onChange={(p) => { setPage(p); top.current?.scrollIntoView() }} />
         </div>
       )}

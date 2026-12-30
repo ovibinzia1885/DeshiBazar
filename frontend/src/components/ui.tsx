@@ -318,14 +318,13 @@ export function Pager({ page, pages, onChange, always }: { always?: boolean; pag
 }
 
 /** Which products are shown, and the page numbers, also when everything fits on one page. */
-export function ListPager({ list, onChange, children }: { list: Pick<Page<unknown>, 'items' | 'page' | 'size' | 'total' | 'pages'>; onChange: (page: number) => void; children?: ReactNode }) {
+export function ListPager({ list, onChange }: { list: Pick<Page<unknown>, 'items' | 'page' | 'size' | 'total' | 'pages'>; onChange: (page: number) => void }) {
   if (list.total === 0) return null
   const first = list.page * list.size + 1
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 border-t border-stone-200 pt-5">
       <p className="text-stone-600">Showing {first} to {first + list.items.length - 1} of {list.total}</p>
       <Pager always page={list.page} pages={list.pages} onChange={onChange} />
-      {children}
     </div>
   )
 }

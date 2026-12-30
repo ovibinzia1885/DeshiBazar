@@ -143,6 +143,22 @@ class AdminApiTest extends ApiTestBase {
     }
 
     @Test
+    void couriersAreManagedByTheAdminOnly() {
+        ApiClient admin = admin();
+        Map<String, Object> redx = map("name", " RedX ", "insideDhaka", 60, "outsideDhaka", 120, "active", true);
+        customer().post("/admin/couriers", redx, 403);
+        admin.post("/admin/couriers", redx, 200);
+        assertThat(admin.post("/admin/couriers", map("name", "redx", "insideDhaka", 1, "outsideDhaka", 1, "active", true), 400).get("fields").has("name")).isTrue();
+        assertThat(admin.post("/admin/couriers", map("name", "X", "insideDhaka", -1, "outsideDhaka", null, "active", true), 400).get("fields")).hasSize(2);
+        String path = "/admin/couriers/" + find(guest().get("/catalog").get("couriers"), "name", "RedX").get("id").asLong();
+        redx.put("active", false);
+        admin.put(path, redx, 200);
+        assertThat(guest().get("/catalog").get("couriers")).noneMatch(c -> c.get("name").asText().equals("RedX"));
+        admin.delete(path, 200);
+        admin.delete(path, 404);
+    }
+
+    @Test
     void theDashboardCountsWhatWaits() {
         order(customer(), firstProduct("wallet"), "CASH_ON_DELIVERY", null, 201);
         JsonNode dashboard = admin().get("/admin/dashboard");

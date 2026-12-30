@@ -17,8 +17,9 @@ export interface PaymentOption {
 }
 export interface Catalog {
   categories: Category[]; districts: string[]; deliveryInsideDhaka: number; deliveryOutsideDhaka: number
-  onlineChargePercent: number; payments: PaymentOption[]
+  onlineChargePercent: number; payments: PaymentOption[]; couriers: Courier[]
 }
+export interface Courier { id: number; name: string; insideDhaka: number; outsideDhaka: number; active: boolean }
 
 export interface ProductCard {
   id: number; name: string; image: string; price: number; discountPrice: number | null; effectivePrice: number
@@ -46,7 +47,7 @@ export interface CartLine {
   id: number; productId: number; name: string; image: string; options: string; quantity: number
   unitPrice: number; lineTotal: number; available: boolean
 }
-export interface Cart { lines: CartLine[]; subtotal: number; count: number; canCheckout: boolean }
+export interface Cart { lines: CartLine[]; subtotal: number; count: number; canCheckout: boolean; hasFabric: boolean }
 
 export interface Address {
   id: number; label: string; recipientName: string; phone: string; district: string; area: string; details: string; defaultAddress: boolean
@@ -58,7 +59,7 @@ export type PaymentStatus = 'UNPAID' | 'SUBMITTED' | 'REJECTED' | 'PAID' | 'REFU
 export interface Order {
   id: number; orderNumber: string; status: Choice<OrderStatus>; paymentMethod: Choice<PaymentMethod>; paymentStatus: Choice<PaymentStatus>
   transactionId: string | null; customerName: string; customerEmail: string | null; recipientName: string; phone: string
-  district: string; area: string; address: string; note: string | null
+  district: string; area: string; address: string; note: string | null; courier: string | null
   subtotal: number; deliveryFee: number; onlineCharge: number; total: number; createdAt: string
   items: { productId: number; name: string; image: string; options: string; quantity: number; unitPrice: number; lineTotal: number }[]
   nextStatuses: Choice<OrderStatus>[]; nextPaymentStatuses: Choice<PaymentStatus>[]

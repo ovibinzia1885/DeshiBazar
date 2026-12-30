@@ -37,15 +37,17 @@ public class OrderService {
     private final ProductVariantRepository variants;
     private final AddressRepository addresses;
     private final SettingsService settingsService;
+    private final CourierService courierService;
     private final SecureRandom random = new SecureRandom();
 
     public OrderService(OrderRepository orders, CartRepository carts, ProductVariantRepository variants,
-                        AddressRepository addresses, SettingsService settingsService) {
+                        AddressRepository addresses, SettingsService settingsService, CourierService courierService) {
         this.orders = orders;
         this.carts = carts;
         this.variants = variants;
         this.addresses = addresses;
         this.settingsService = settingsService;
+        this.courierService = courierService;
     }
 
     /** Turns the user's cart into an order, takes the stock and empties the cart. Returns the order number. */
@@ -60,6 +62,7 @@ public class OrderService {
         if (!settingsService.isAvailable(method, settings)) {
             throw new ShopException("paymentMethod", method.getLabel() + " is not available right now");
         }
+        Courier courier = cart.getItems().stream().anyMatch(CartItem::isFabric) ? courierService.choose(data.courierId()) : null;
         variants.lockAllById(cart.getItems().stream().map(i -> i.getVariant().getId()).distinct().toList());
 
         Order order = new Order(newOrderNumber(), cart.getUser(), method);
@@ -77,7 +80,12 @@ public class OrderService {
             order.getItems().add(new OrderItem(order, item, ProductService.mainImage(variant.getProduct()), CartService.describe(item)));
             subtotal = subtotal.add(item.lineTotal());
         }
-        order.setAmounts(subtotal, settings.deliveryFee(to.getDistrict()), settings.onlineCharge(method, subtotal));
+        BigDecimal deliveryFee = settings.deliveryFee(to.getDistrict());
+        if (courier != null) {
+            order.setCourier(courier.getName());
+            deliveryFee = courier.deliveryFee(to.getDistrict());
+        }
+        order.setAmounts(subtotal, deliveryFee, settings.onlineCharge(method, subtotal));
         if (data.expectedTotal() == null || data.expectedTotal().compareTo(order.getTotal()) != 0) {
             throw new ShopException("The total has changed since you opened this page. Please check it and order again.");
         }

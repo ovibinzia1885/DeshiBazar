@@ -62,8 +62,8 @@ public class ShopController {
     PageView<ProductCard> products(@RequestParam(required = false) String category, @RequestParam(required = false) Long type,
                                    @RequestParam(required = false) String q, @RequestParam(required = false) BigDecimal min,
                                    @RequestParam(required = false) BigDecimal max, @RequestParam(required = false) String sort,
-                                   @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return productService.search(new ProductService.Filter(category, type, q, min, max, sort), page, size);
+                                   @RequestParam(defaultValue = "0") int page) {
+        return productService.search(new ProductService.Filter(category, type, q, min, max, sort), page);
     }
 
     @GetMapping("/products/{id}")

@@ -62,6 +62,7 @@ public final class Requests {
             @Size(max = 300, message = "Up to 300 characters") String note,
             @NotNull(message = "Choose how you want to pay") PaymentMethod paymentMethod,
             String transactionId,
+            /** Only for an order with than kapor. */ Long courierId,
             BigDecimal expectedTotal) {
     }
 
@@ -101,6 +102,13 @@ public final class Requests {
     public record SubcategoryData(
             @NotNull(message = "Choose a category") Long categoryId,
             @NotBlank(message = "Enter a name") @Size(max = 60, message = "Up to 60 characters") String name) {
+    }
+
+    public record CourierData(
+            @NotBlank(message = "Enter a name") @Size(max = 40, message = "Up to 40 characters") String name,
+            @NotNull(message = "Enter an amount") @DecimalMin(value = "0", message = "Cannot be negative") @DecimalMax(value = "10000", message = "Up to 10000") BigDecimal insideDhaka,
+            @NotNull(message = "Enter an amount") @DecimalMin(value = "0", message = "Cannot be negative") @DecimalMax(value = "10000", message = "Up to 10000") BigDecimal outsideDhaka,
+            boolean active) {
     }
 
     public record Settings(

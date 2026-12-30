@@ -60,6 +60,7 @@ else can reach the shop.
 | Add a type, such as a new kind of panjabi | Product types. It appears in the menu when it has a product. |
 | Choose the panjabi, wallets and bags in the slider | Products > Edit > **Show on the home page and in the slider** |
 | Change delivery and online charges, set the bKash and Nagad numbers | Charges & payment |
+| Add a courier for than kapor, or change its charges | Charges & payment > **Couriers for than kapor** |
 | Check a bKash or Nagad payment | Orders > the order. Compare the transaction ID with your own bKash or Nagad account. |
 | Answer complaints and returns | Complaints & returns |
 

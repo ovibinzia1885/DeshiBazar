@@ -3,8 +3,10 @@ import { Ruler, Truck } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Choices } from '../components/Choices'
+import { CourierCharges } from '../components/CourierCharges'
 import { Price, ProductImage } from '../components/ProductCard'
-import { ProductRow } from '../components/ScrollRow'
+import { ProductGrid } from '../components/ProductGrid'
+import { ZoomImage } from '../components/ZoomImage'
 import { Badge, Button, cx, Notice, notify, notifyError, PageTitle, Quantity, Stars, Waiting } from '../components/ui'
 import { api } from '../lib/api'
 import { paint } from '../lib/colours'
@@ -35,7 +37,7 @@ export function ProductPage() {
               <Price product={{ ...p, byYard: p.type === 'FABRIC' }} large />
             </div>
             <BuyBox key={p.id} product={p} />
-            <DeliveryNote />
+            <DeliveryNote fabric={p.type === 'FABRIC'} />
           </div>
         </div>
       </div>
@@ -44,7 +46,7 @@ export function ProductPage() {
         <p className="max-w-prose whitespace-pre-line">{p.description}</p>
       </section>
       <ReviewSection productId={p.id} />
-      {!!related.data?.length && <section><h2 className="mb-5 text-2xl font-bold">You may also like</h2><ProductRow label="You may also like" products={related.data} /></section>}
+      {!!related.data?.length && <section><h2 className="mb-5 text-2xl font-bold">You may also like</h2><ProductGrid label="You may also like" products={related.data} /></section>}
     </div>
   )
 }
@@ -54,7 +56,7 @@ function Gallery({ images, name }: { images: string[]; name: string }) {
   const all = images.length ? images : ['/images/no-image.svg']
   return (
     <div className="space-y-3 md:max-w-lg">
-      <ProductImage src={all[shown] ?? all[0]} alt={name} eager />
+      <ZoomImage key={shown} src={all[shown] ?? all[0]} alt={name} />
       {all.length > 1 && (
         <div className="grid grid-cols-5 gap-2">
           {all.map((url, i) => (
@@ -67,9 +69,15 @@ function Gallery({ images, name }: { images: string[]; name: string }) {
   )
 }
 
-function DeliveryNote() {
+function DeliveryNote({ fabric }: { fabric: boolean }) {
   const { data } = useCatalog()
   if (!data) return null
+  if (fabric && data.couriers.length > 0) return (
+    <Notice>
+      <p className="flex items-center gap-3 font-semibold"><Truck className="size-5 shrink-0" aria-hidden />You choose the courier at checkout</p>
+      <CourierCharges couriers={data.couriers} />
+    </Notice>
+  )
   return <Notice className="flex items-center gap-3"><Truck className="size-5 shrink-0" aria-hidden />Delivery inside Dhaka {taka(data.deliveryInsideDhaka)}, outside Dhaka {taka(data.deliveryOutsideDhaka)}</Notice>
 }
 

@@ -54,7 +54,8 @@ public final class Views {
     }
 
     public record CatalogView(List<CategoryView> categories, List<String> districts, BigDecimal deliveryInsideDhaka,
-                              BigDecimal deliveryOutsideDhaka, BigDecimal onlineChargePercent, List<PaymentOption> payments) {
+                              BigDecimal deliveryOutsideDhaka, BigDecimal onlineChargePercent, List<PaymentOption> payments,
+                              List<Courier> couriers) {
     }
 
     public record ProductCard(Long id, String name, String image, BigDecimal price, BigDecimal discountPrice,
@@ -78,7 +79,8 @@ public final class Views {
                            BigDecimal unitPrice, BigDecimal lineTotal, boolean available) {
     }
 
-    public record CartView(List<CartLine> lines, BigDecimal subtotal, int count, boolean canCheckout) {
+    /** hasFabric is true when the cart has than kapor, which is delivered by a courier of the customer's choice. */
+    public record CartView(List<CartLine> lines, BigDecimal subtotal, int count, boolean canCheckout, boolean hasFabric) {
     }
 
     public record OrderItemView(Long productId, String name, String image, String options, int quantity,
@@ -91,7 +93,7 @@ public final class Views {
 
     public record OrderView(Long id, String orderNumber, Choice status, Choice paymentMethod, Choice paymentStatus,
                             String transactionId, String customerName, String customerEmail, String recipientName, String phone,
-                            String district, String area, String address, String note, BigDecimal subtotal, BigDecimal deliveryFee,
+                            String district, String area, String address, String note, String courier, BigDecimal subtotal, BigDecimal deliveryFee,
                             BigDecimal onlineCharge, BigDecimal total, Instant createdAt, List<OrderItemView> items,
                             List<Choice> nextStatuses, List<Choice> nextPaymentStatuses) {
 
@@ -100,7 +102,7 @@ public final class Views {
             return new OrderView(o.getId(), o.getOrderNumber(), choice(o.getStatus()),
                     new Choice(o.getPaymentMethod().name(), o.getPaymentMethod().getLabel()), choice(o.getPaymentStatus()),
                     o.getTransactionId(), o.getUser().getName(), o.getUser().getEmail(), o.getRecipientName(), o.getPhone(),
-                    o.getDistrict(), o.getArea(), o.getAddress(), o.getNote(), o.getSubtotal(), o.getDeliveryFee(),
+                    o.getDistrict(), o.getArea(), o.getAddress(), o.getNote(), o.getCourier(), o.getSubtotal(), o.getDeliveryFee(),
                     o.getOnlineCharge(), o.getTotal(), o.getCreatedAt(),
                     o.getItems().stream().map(i -> new OrderItemView(i.getProductId(), i.getProductName(), i.getImageUrl(),
                             i.getOptions(), i.getQuantity(), i.getUnitPrice(), i.getLineTotal())).toList(),
