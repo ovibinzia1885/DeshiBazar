@@ -2,7 +2,8 @@ import { useMutation } from '@tanstack/react-query'
 import { Sparkles } from 'lucide-react'
 import { useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { Price, ProductGrid, ProductImage } from '../components/ProductCard'
+import { Price, ProductImage } from '../components/ProductCard'
+import { ProductRow } from '../components/ScrollRow'
 import { Badge, Button, ButtonLink, Empty, Loading, PageTitle, Stars } from '../components/ui'
 import { api } from '../lib/api'
 import type { Advice } from '../lib/types'
@@ -61,7 +62,7 @@ function Answer({ advice }: { advice: Advice }) {
           <ButtonLink to={`/product/${best.id}`}>See this product</ButtonLink>
         </div>
       </section>
-      {advice.others.length > 0 && <section><h2 className="mb-5 text-xl font-bold">Also good</h2><ProductGrid products={advice.others} /></section>}
+      {advice.others.length > 0 && <section><h2 className="mb-5 text-xl font-bold">Also good</h2><ProductRow label="Also good" products={advice.others} /></section>}
     </div>
   )
 }

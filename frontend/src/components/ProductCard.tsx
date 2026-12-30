@@ -18,12 +18,12 @@ export function Price({ product, large }: { product: Pick<Product, 'price' | 'di
   )
 }
 
-export function ProductCard({ product: p, eager }: { product: Product; eager?: boolean }) {
+export function ProductCard({ product: p }: { product: Product }) {
   const discount = discountPercent(p)
   return (
     <article className="group relative flex flex-col">
       <div className="relative">
-        <ProductImage src={p.image} alt="" eager={eager} />
+        <ProductImage src={p.image} alt="" />
         <div className="absolute top-2 left-2 flex flex-col items-start gap-1">
           {!p.inStock && <Badge>Out of stock</Badge>}
           {discount > 0 && <Badge tone="amber">{discount}% off</Badge>}
@@ -37,8 +37,4 @@ export function ProductCard({ product: p, eager }: { product: Product; eager?: b
       <div className="mt-auto pt-1"><Price product={p} /></div>
     </article>
   )
-}
-
-export function ProductGrid({ products }: { products: Product[] }) {
-  return <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">{products.map((p, i) => <ProductCard key={p.id} product={p} eager={i < 5} />)}</div>
 }

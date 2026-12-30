@@ -2,7 +2,6 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { HeroSlider } from '../components/HeroSlider'
-import { ProductGrid } from '../components/ProductCard'
 import { ProductRow } from '../components/ScrollRow'
 import { ButtonLink, ListPager, Waiting } from '../components/ui'
 import { api } from '../lib/api'
@@ -66,7 +65,7 @@ function AllProducts() {
       <h2 className="mb-5 text-2xl font-bold">All products</h2>
       {!products.data ? <Waiting query={products} /> : (
         <div className="space-y-8">
-          <div className={products.isPlaceholderData ? 'opacity-50' : ''}><ProductGrid products={products.data.items} /></div>
+          <div className={products.isPlaceholderData ? 'opacity-50' : ''}><ProductRow key={products.data.page} label="All products" products={products.data.items} /></div>
           <ListPager list={products.data} onChange={(p) => { setPage(p); top.current?.scrollIntoView() }} />
         </div>
       )}

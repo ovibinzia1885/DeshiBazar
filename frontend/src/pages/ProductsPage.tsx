@@ -1,6 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
-import { ProductGrid } from '../components/ProductCard'
 import { ProductRow } from '../components/ScrollRow'
 import { Button, Empty, ListPager, PageTitle, Select, Waiting } from '../components/ui'
 import { api } from '../lib/api'
@@ -14,7 +13,7 @@ const SORTS = [
 const SIZES = ['6', '20', '50', '100'].map((n) => ({ value: n, label: `${n} per page` }))
 const ALL = 'all'
 
-/** One category is a row that moves sideways, 6 products per page. All products and search results are a grid, 20 per page.
+/** One category has 6 products per page, all products and search results have 20.
     All filters are in the address, so a page can be shared and the back button works. */
 export function ProductsPage() {
   const [params, setParams] = useSearchParams()
@@ -70,7 +69,7 @@ export function ProductsPage() {
         <Empty title="No products found" text="Try another word, type or price."><Button onClick={() => setParams({})}>Show all products</Button></Empty>
       ) : (
         <div className={products.isPlaceholderData ? 'opacity-50' : ''}>
-          {oneCategory ? <ProductRow key={products.data.items[0].id} label={title} products={products.data.items} /> : <ProductGrid products={products.data.items} />}
+          <ProductRow key={products.data.items[0].id} label={title} products={products.data.items} fit={products.data.pages > 1 ? products.data.size : undefined} />
         </div>
       )}
       {products.data && (
