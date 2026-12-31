@@ -10,6 +10,7 @@ import com.anthropic.models.beta.messages.BetaOutputConfig;
 import com.anthropic.models.beta.messages.BetaStopReason;
 import com.anthropic.models.beta.messages.MessageCreateParams;
 import com.anthropic.models.beta.messages.StructuredMessageCreateParams;
+import com.anthropic.models.beta.messages.StructuredOutputConfig;
 import com.deshibazar.shop.config.ShopProperties;
 import com.deshibazar.shop.service.ProductService.Candidate;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -68,7 +69,10 @@ public class AiAdvisor {
                     .system(INSTRUCTIONS)
                     .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
                     .fallbacksDefault()
-                    .outputConfig(Choice.class, BetaOutputConfig.Effort.LOW)
+                    .outputConfig(StructuredOutputConfig.<Choice>builder()
+                            .format(Choice.class)
+                            .effort(BetaOutputConfig.Effort.LOW)
+                            .build())
                     .addUserMessage(json.writeValueAsString(Map.of("searchText", question,
                             "products", candidates.stream().map(AiAdvisor::describe).toList())))
                     .build();
