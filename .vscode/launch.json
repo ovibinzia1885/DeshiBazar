@@ -6,7 +6,6 @@
       "name": "DeshiBazar",
       "request": "launch",
       "mainClass": "com.deshibazar.shop.ShopApplication",
-      "projectName": "shop",
       "preLaunchTask": "Start database"
     }
   ]
