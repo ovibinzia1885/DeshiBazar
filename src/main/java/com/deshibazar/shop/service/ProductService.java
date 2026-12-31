@@ -28,6 +28,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -39,6 +40,9 @@ public class ProductService {
     public static final int PAGE_SIZE = 8;
     private static final List<ProductType> SLIDER_TYPES = List.of(ProductType.PANJABI, ProductType.WALLET, ProductType.BAG);
     private static final int MAX_IMAGES = 8;
+    /** Fewer pictures would jump instead of turn. */
+    private static final int MIN_SPIN = 8;
+    private static final int MAX_SPIN = 36;
     /** "new:0" in the list of images stands for the first uploaded file. */
     private static final String NEW_IMAGE = "new:";
 
@@ -95,7 +99,7 @@ public class ProductService {
         Subcategory type = p.getSubcategory();
         return new ProductDetail(id, p.getName(), p.getDescription(), p.getPrice(), p.getDiscountPrice(), p.effectivePrice(),
                 p.isFeatured(), p.getCategory().getType(), p.getCategory().getId(), p.getCategory().getName(), p.getCategory().getSlug(),
-                type == null ? null : type.getId(), type == null ? null : type.getName(), List.copyOf(p.getImages()),
+                type == null ? null : type.getId(), type == null ? null : type.getName(), List.copyOf(p.getImages()), List.copyOf(p.getSpinImages()),
                 p.getLengths().stream().sorted().map(ProductService::plain).toList(),
                 p.getVariants().stream().map(v -> new VariantView(v.getId(), v.getColour(), v.getSize(), plain(v.getStock()))).toList(),
                 rating == null ? 0 : rating.getAverage(), rating == null ? 0 : rating.getCount());
@@ -244,16 +248,18 @@ public class ProductService {
             }
         }
         List<MultipartFile> uploads = files == null ? List.of() : files.stream().filter(f -> !f.isEmpty()).toList();
-        List<String> order = new ArrayList<>(new LinkedHashSet<>(data.images() == null ? List.of() : data.images()));
         List<String> newNames = IntStream.range(0, uploads.size()).mapToObj(i -> NEW_IMAGE + i).toList();
-        order.removeIf(image -> !newNames.contains(image) && !product.getImages().contains(image));
-        newNames.stream().filter(name -> !order.contains(name)).forEach(order::add);
+        List<String> order = known(data.images(), newNames, product.getImages());
+        List<String> spin = known(data.spinImages(), newNames, product.getSpinImages());
+        newNames.stream().filter(name -> !order.contains(name) && !spin.contains(name)).forEach(order::add);
         if (order.size() > MAX_IMAGES) {
             throw new ShopException("images", "A product can have up to " + MAX_IMAGES + " images");
         }
+        if (!spin.isEmpty() && (spin.size() < MIN_SPIN || spin.size() > MAX_SPIN)) {
+            throw new ShopException("spinImages", "A 360° view needs " + MIN_SPIN + " to " + MAX_SPIN + " pictures");
+        }
         List<String> stored = imageStorage.storeAll(uploads);
-        List<String> images = order.stream()
-                .map(image -> newNames.contains(image) ? stored.get(newNames.indexOf(image)) : image).toList();
+        UnaryOperator<String> url = image -> newNames.contains(image) ? stored.get(newNames.indexOf(image)) : image;
 
         product.setCategory(category);
         product.setSubcategory(type);
@@ -262,7 +268,8 @@ public class ProductService {
         product.setPrice(data.price());
         product.setDiscountPrice(data.discountPrice());
         product.setFeatured(data.featured());
-        replace(product.getImages(), images);
+        replace(product.getImages(), order.stream().map(url).toList());
+        replace(product.getSpinImages(), spin.stream().map(url).toList());
         replace(product.getLengths(), lengths);
 
         Map<String, ProductVariant> existing = product.getVariants().stream()
@@ -275,6 +282,13 @@ public class ProductService {
                 product.getVariants().add(new ProductVariant(product, text(v.colour()), text(v.size()), v.stock()));
             }
         });
+    }
+
+    /** The wanted images without repeats, and without any that is neither uploaded now nor already at this product. */
+    private static List<String> known(List<String> wanted, List<String> uploaded, List<String> current) {
+        List<String> result = new ArrayList<>(new LinkedHashSet<>(wanted == null ? List.of() : wanted));
+        result.removeIf(image -> !uploaded.contains(image) && !current.contains(image));
+        return result;
     }
 
     private static <T> void replace(List<T> list, List<T> values) {

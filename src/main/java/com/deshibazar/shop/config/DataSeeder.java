@@ -23,6 +23,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import java.util.stream.IntStream;
 
 /**
  * Fills an empty database with categories, types, products and two accounts. In a database from the first version of
@@ -243,6 +244,7 @@ public class DataSeeder implements ApplicationRunner {
         }
         String image = "/images/products/" + category.getSlug() + "-" + number;
         p.getImages().addAll(List.of(image + "-a.svg", image + "-b.svg"));
+        IntStream.range(0, 24).mapToObj(i -> "/images/spin/%s-%d-%02d.webp".formatted(category.getSlug(), number, i)).forEach(p.getSpinImages()::add);
         products.save(p);
     }
 

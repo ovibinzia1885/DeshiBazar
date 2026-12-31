@@ -140,6 +140,8 @@ public final class Requests {
             @Digits(integer = 2, fraction = 2, message = "Lengths can have 2 decimals") BigDecimal> lengths,
             @NotEmpty(message = "Add at least one colour or size with stock") @Size(max = 200, message = "Up to 200 rows") List<@Valid @NotNull VariantData> variants,
             /** Images in the order to show them: the URL of an existing one, or new:0, new:1, ... for the uploaded files. */
-            List<String> images) {
+            List<String> images,
+            /** Pictures around the product for the 360 degree view, written in the same way. */
+            List<String> spinImages) {
     }
 }

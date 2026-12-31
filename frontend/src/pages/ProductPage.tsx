@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Ruler, Truck } from 'lucide-react'
+import { Rotate3d, Ruler, Truck } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Choices } from '../components/Choices'
@@ -29,7 +29,7 @@ export function ProductPage() {
           {p.subcategoryName && <> / <Link to={`/products?category=${p.categorySlug}&type=${p.subcategoryId}`} className="hover:underline">{p.subcategoryName}</Link></>}
         </nav>
         <div className="grid gap-8 md:grid-cols-2 lg:gap-14">
-          <Gallery key={'g' + p.id} images={p.images} name={p.name} />
+          <Gallery key={'g' + p.id} images={p.images} spin={p.spinImages} name={p.name} />
           <div className="space-y-6">
             <div className="space-y-2">
               <PageTitle>{p.name}</PageTitle>
@@ -51,18 +51,33 @@ export function ProductPage() {
   )
 }
 
-function Gallery({ images, name }: { images: string[]; name: string }) {
-  const [shown, setShown] = useState(0)
+function Gallery({ images, spin, name }: { images: string[]; spin: string[]; name: string }) {
+  const [shown, setShown] = useState<number | 'spin'>(0)
   const all = images.length ? images : ['/images/no-image.svg']
+  const spinning = shown === 'spin'
+  const thumb = (on: boolean) => cx('relative rounded-lg border-2', on ? 'border-brand-600' : 'border-transparent hover:border-stone-300')
   return (
     <div className="space-y-3 md:max-w-lg">
-      <ZoomImage key={shown} src={all[shown] ?? all[0]} alt={name} />
-      {all.length > 1 && (
+      <div className="relative">
+        <ZoomImage key={shown} images={spinning ? spin : [all[shown] ?? all[0]]} alt={name} />
+        {spin.length > 0 && !spinning && (
+          <button type="button" onClick={() => setShown('spin')} className="absolute top-2 right-2 flex min-h-11 items-center gap-2 rounded-lg bg-brand-700 px-4 font-semibold text-white shadow-md hover:bg-brand-800">
+            <Rotate3d className="size-5" aria-hidden />See it in 360°
+          </button>
+        )}
+      </div>
+      {spinning && <p className="text-sm text-stone-600">Drag left or right to turn it. Zoom in to see it from close by; you can still turn it.</p>}
+      {all.length + spin.length > 1 && (
         <div className="grid grid-cols-5 gap-2">
           {all.map((url, i) => (
-            <button key={url} type="button" onClick={() => setShown(i)} aria-label={`Picture ${i + 1}`} aria-pressed={i === shown}
-              className={cx('rounded-lg border-2', i === shown ? 'border-brand-600' : 'border-transparent hover:border-stone-300')}><ProductImage src={url} alt="" /></button>
+            <button key={url} type="button" onClick={() => setShown(i)} aria-label={`Picture ${i + 1}`} aria-pressed={i === shown} className={thumb(i === shown)}><ProductImage src={url} alt="" /></button>
           ))}
+          {spin.length > 0 && (
+            <button type="button" onClick={() => setShown('spin')} aria-label="360° view" aria-pressed={spinning} className={thumb(spinning)}>
+              <ProductImage src={spin[0]} alt="" />
+              <span aria-hidden className="absolute inset-0 grid place-items-center"><span className="rounded-md bg-white/90 px-2 py-1 text-sm font-bold text-brand-700">360°</span></span>
+            </button>
+          )}
         </div>
       )}
     </div>

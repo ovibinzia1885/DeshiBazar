@@ -1,15 +1,18 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, ImagePlus, Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Badge, Button, Card, cx, FormMessage, Input, notify, PageTitle, Select, Textarea, useSubmit, Waiting } from '../components/ui'
 import { api } from '../lib/api'
 import { paint } from '../lib/colours'
 import { useCatalog } from '../lib/queries'
 import type { Category, Product, ProductType } from '../lib/types'
+import { ZoomImage } from '../components/ZoomImage'
 import { isPlaceholder, readPhoto, type Photo } from './photos'
 
 const MAX_PHOTOS = 8
+const MIN_SPIN = 8
+const MAX_SPIN = 36
 const SIZES: Partial<Record<ProductType, string[]>> = {
   PANJABI: ['S (38)', 'M (40)', 'L (42)', 'XL (44)', 'XXL (46)'],
   BELT: ['32', '34', '36', '38', '40', '42'],
@@ -35,6 +38,7 @@ function ProductForm({ product, categories }: { product?: Product; categories: C
   const [categoryId, setCategoryId] = useState(String(product?.categoryId ?? categories[0].id))
   const [typeId, setTypeId] = useState(String(product?.subcategoryId ?? ''))
   const [photos, setPhotos] = useState<Photo[]>(() => (product?.images ?? []).map((url) => ({ key: url, url })))
+  const [spin, setSpin] = useState<Photo[]>(() => (product?.spinImages ?? []).map((url) => ({ key: url, url })))
   const [rows, setRows] = useState<Row[]>(() => product?.variants.map((v) => row(v.colour, v.size, String(v.stock))) ?? [])
   const category = categories.find((c) => String(c.id) === categoryId)!
   const isFabric = category.type === 'FABRIC'
@@ -50,14 +54,16 @@ function ProductForm({ product, categories }: { product?: Product; categories: C
   return (
     <form noValidate className="space-y-6" onSubmit={form.onSubmit(async (v) => {
       const data = new FormData()
-      const files = photos.flatMap((p) => (p.file ? [p.file] : []))
+      const files = [...photos, ...spin].flatMap((p) => (p.file ? [p.file] : []))
       files.forEach((f) => data.append('files', f))
+      const nameOf = (p: Photo) => (p.file ? `new:${files.indexOf(p.file)}` : p.url)
       const body = {
         name: v.name, description: v.description, categoryId: Number(categoryId), subcategoryId: typeId ? Number(typeId) : null,
         price: v.price || null, discountPrice: v.discountPrice || null, featured: v.featured === 'on',
         lengths: isFabric ? (v.lengths ?? '').split(/[,\s]+/).filter(Boolean).map((l) => (Number.isNaN(Number(l)) ? 0 : l)) : [],
         variants: rows.map((r) => ({ colour: r.colour, size: r.size, stock: r.stock || null })),
-        images: photos.map((p) => (p.file ? `new:${files.indexOf(p.file)}` : p.url)),
+        images: photos.map(nameOf),
+        spinImages: spin.map(nameOf),
       }
       data.append('product', new Blob([JSON.stringify(body)], { type: 'application/json' }))
       await api('/admin/products' + (product ? `/${product.id}` : ''), product ? 'PUT' : 'POST', data)
@@ -67,7 +73,12 @@ function ProductForm({ product, categories }: { product?: Product; categories: C
     })}>
       <Link to="/admin/products" className="inline-block text-brand-700 underline">All products</Link>
       <PageTitle>{product ? 'Edit product' : 'Add product'}</PageTitle>
-      <Photos photos={photos} setPhotos={setPhotos} error={form.fields.images} />
+      <Photos photos={photos} error={form.fields.images} setPhotos={(next) => {
+        setPhotos(next)
+        // The rendered 360° view of a sample product does not fit real photos.
+        if (next.some((p) => p.file)) setSpin(spin.filter((p) => !isPlaceholder(p)))
+      }} />
+      <SpinPhotos photos={spin} setPhotos={setSpin} error={form.fields.spinImages} />
       <Card title="Details">
         <div className="grid gap-4 md:grid-cols-2">
           <Input label="Name" name="name" defaultValue={product?.name} error={form.fields.name} className="md:col-span-2" />
@@ -93,10 +104,9 @@ function ProductForm({ product, categories }: { product?: Product; categories: C
 
 function Photos({ photos, setPhotos, error }: { photos: Photo[]; setPhotos: (photos: Photo[]) => void; error?: string }) {
   const [problem, setProblem] = useState('')
-  const [dragging, setDragging] = useState(false)
 
   async function add(files: File[]) {
-    const read = await Promise.allSettled(files.map(readPhoto))
+    const read = await Promise.allSettled(files.map((f) => readPhoto(f)))
     const added = read.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
     const kept = added.length ? photos.filter((p) => !isPlaceholder(p)) : photos
     setProblem(added.length < files.length ? 'Some files are not pictures that we can open. Use JPG or PNG.'
@@ -124,15 +134,63 @@ function Photos({ photos, setPhotos, error }: { photos: Photo[]; setPhotos: (pho
             </figcaption>
           </figure>
         ))}
-        <label onDragOver={(e) => { e.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)}
-          onDrop={(e) => { e.preventDefault(); setDragging(false); void add([...e.dataTransfer.files]) }}
-          className={cx('flex aspect-4/5 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-3 text-center font-semibold text-brand-700 has-focus-visible:outline-2 has-focus-visible:outline-brand-600', dragging ? 'border-brand-600 bg-brand-50' : 'border-stone-300 hover:border-brand-600')}>
-          <ImagePlus className="size-8" aria-hidden />Upload pictures
-          <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ''; void add(files) }} />
-        </label>
+        <PictureDrop onFiles={add}>Upload pictures</PictureDrop>
       </div>
       {(problem || error) && <p role="alert" className="mt-3 font-medium text-red-700">{problem || error}</p>}
     </Card>
+  )
+}
+
+/** The pictures around a product. They are chosen all at once, because their order makes the turn. */
+function SpinPhotos({ photos, setPhotos, error }: { photos: Photo[]; setPhotos: (photos: Photo[]) => void; error?: string }) {
+  const [problem, setProblem] = useState('')
+  const [reading, setReading] = useState(false)
+
+  async function choose(files: File[]) {
+    if (files.length < MIN_SPIN || files.length > MAX_SPIN) return setProblem(`Choose ${MIN_SPIN} to ${MAX_SPIN} pictures together. You chose ${files.length}.`)
+    setProblem('')
+    setReading(true)
+    // Phones and cameras number their files, so the names give the order in which the photos were taken.
+    const sorted = files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+    const read: Photo[] = []
+    try {
+      // One after the other: many large photos at once need too much memory.
+      for (const file of sorted) read.push(await readPhoto(file, 2000))
+      setPhotos(read)
+    } catch {
+      setProblem('Some files are not pictures that we can open. Use JPG or PNG.')
+    }
+    setReading(false)
+  }
+  return (
+    <Card title="360° view (optional)">
+      <p className="mb-4 max-w-prose text-stone-600">Customers can turn the product and look at it from all sides. Put the product on a turning plate and keep the phone still. Take a photo, turn the plate a little to the right, and repeat until it is back at the start: 24 photos are best, {MIN_SPIN} are enough. Then upload all of them together.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:max-w-2xl">
+        <PictureDrop onFiles={choose}>{reading ? 'Reading the pictures…' : photos.length ? 'Replace all pictures' : `Upload ${MIN_SPIN} to ${MAX_SPIN} pictures`}</PictureDrop>
+        {photos.length > 0 && (
+          <div>
+            <ZoomImage key={photos[0].key} images={photos.map((p) => p.url)} alt="360° view" />
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-stone-600">{photos.length} pictures</span>
+              <Button look="outline" onClick={() => setPhotos([])}><Trash2 className="size-4" aria-hidden />Remove 360° view</Button>
+            </div>
+          </div>
+        )}
+      </div>
+      {(problem || error) && <p role="alert" className="mt-3 font-medium text-red-700">{problem || error}</p>}
+    </Card>
+  )
+}
+
+function PictureDrop({ onFiles, children }: { onFiles: (files: File[]) => Promise<void>; children: ReactNode }) {
+  const [dragging, setDragging] = useState(false)
+  return (
+    <label onDragOver={(e) => { e.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)}
+      onDrop={(e) => { e.preventDefault(); setDragging(false); void onFiles([...e.dataTransfer.files]) }}
+      className={cx('flex aspect-4/5 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-3 text-center font-semibold text-brand-700 has-focus-visible:outline-2 has-focus-visible:outline-brand-600', dragging ? 'border-brand-600 bg-brand-50' : 'border-stone-300 hover:border-brand-600')}>
+      <ImagePlus className="size-8" aria-hidden />{children}
+      <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ''; void onFiles(files) }} />
+    </label>
   )
 }
 

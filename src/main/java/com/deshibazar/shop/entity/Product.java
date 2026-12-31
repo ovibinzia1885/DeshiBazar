@@ -52,6 +52,13 @@ public class Product {
     @Column(name = "url", nullable = false)
     private List<String> images = new ArrayList<>();
 
+    /** Pictures taken around the product, in the order of the turn; empty without a 360 degree view. */
+    @ElementCollection
+    @CollectionTable(name = "product_spin_images", joinColumns = @JoinColumn(name = "product_id"))
+    @OrderColumn(name = "position")
+    @Column(name = "url", nullable = false)
+    private List<String> spinImages = new ArrayList<>();
+
     /** Lengths in yards that the customer can choose; fabric only. */
     @ElementCollection
     @CollectionTable(name = "product_lengths", joinColumns = @JoinColumn(name = "product_id"))
@@ -87,5 +94,6 @@ public class Product {
     public void setSubcategory(Subcategory subcategory) { this.subcategory = subcategory; }
     public List<ProductVariant> getVariants() { return variants; }
     public List<String> getImages() { return images; }
+    public List<String> getSpinImages() { return spinImages; }
     public List<BigDecimal> getLengths() { return lengths; }
 }

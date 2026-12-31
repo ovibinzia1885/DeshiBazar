@@ -8,8 +8,11 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -63,6 +66,33 @@ class AdminApiTest extends ApiTestBase {
         assertThat(images.get(1).asText()).isEqualTo(first);
         assertThat(guest().get("/home").at("/slides/0/id").asLong()).isEqualTo(id);
         assertThat(admin.saveProduct(id, change, 400, "no picture".getBytes()).get("fields").has("images")).isTrue();
+    }
+
+    @Test
+    void picturesAroundAProductMakeA360View() throws IOException {
+        ApiClient admin = admin();
+        Map<String, Object> product = panjabi(variant("White", "M (40)", 3));
+        byte[][] photos = new byte[9][];
+        Arrays.fill(photos, photo(400, 500));
+        product.put("images", List.of("new:0"));
+        product.put("spinImages", IntStream.rangeClosed(1, 8).mapToObj(i -> "new:" + i).toList());
+        long id = admin.saveProduct(null, product, 201, photos).get("id").asLong();
+        JsonNode saved = guest().get("/products/" + id);
+        assertThat(saved.get("images")).hasSize(1);
+        assertThat(saved.get("spinImages")).hasSize(8);
+
+        // The turn stays when only something else is changed, and seven pictures are not enough.
+        List<String> spin = new ArrayList<>();
+        saved.get("spinImages").forEach(url -> spin.add(url.asText()));
+        product.put("images", List.of(saved.at("/images/0").asText()));
+        product.put("spinImages", spin);
+        admin.saveProduct(id, product, 200);
+        assertThat(guest().get("/products/" + id).get("spinImages")).isEqualTo(saved.get("spinImages"));
+        product.put("spinImages", spin.subList(0, 7));
+        assertThat(admin.saveProduct(id, product, 400).get("fields").has("spinImages")).isTrue();
+        product.put("spinImages", List.of());
+        admin.saveProduct(id, product, 200);
+        assertThat(guest().get("/products/" + id).get("spinImages")).isEmpty();
     }
 
     @Test

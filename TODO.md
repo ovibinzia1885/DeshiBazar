@@ -6,7 +6,7 @@
 - **bKash and Nagad numbers** in the admin panel, under Charges & payment.
 - **Courier charges** for than kapor: compare them with your own contract, in the admin panel under Charges & payment.
 - **Real card payment:** a contract with a payment company such as SSLCommerz, then its connection must be built.
-- **Real stock** per colour and size, and real product photos.
+- **Real stock** per colour and size, and real product photos, also for the 360° view.
 
 ## Before the shop goes online
 - Set `CARD_TEST_MODE=false`. While it is on, anybody can mark their own card order as paid.

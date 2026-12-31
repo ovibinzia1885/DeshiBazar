@@ -32,7 +32,7 @@ export interface Variant { id: number; colour: string; size: string; stock: numb
 export interface Product {
   id: number; name: string; description: string; price: number; discountPrice: number | null; effectivePrice: number
   featured: boolean; type: ProductType; categoryId: number; categoryName: string; categorySlug: string
-  subcategoryId: number | null; subcategoryName: string | null; images: string[]; lengths: number[]; variants: Variant[]
+  subcategoryId: number | null; subcategoryName: string | null; images: string[]; spinImages: string[]; lengths: number[]; variants: Variant[]
   rating: number; reviews: number
 }
 

@@ -23,6 +23,7 @@ class MigrationTest {
                 (1, 'P', 'd', 100, 11, null, false, now()), (2, 'F', 'd', 100, 20.5, 'Silk', false, now()), (1, 'Plain', 'd', 100, 4, null, false, now())""");
         db.execute("insert into product_colours (product_id, position, colour) values (1, 0, 'White'), (1, 1, 'Black'), (2, 0, 'Red')");
         db.execute("insert into product_sizes (product_id, position, size_label) values (1, 0, 'S'), (1, 1, 'XL')");
+        db.execute("insert into product_images (product_id, position, url) values (1, 0, '/images/products/panjabi-1-a.svg'), (1, 1, '/images/products/panjabi-1-b.svg'), (3, 0, '/uploads/x.jpg')");
         db.execute("insert into product_lengths (product_id, position, yards) values (2, 0, 2.5), (2, 1, 3)");
         db.execute("""
                 insert into users (name, email, phone, address, password_hash, role, created_at)
@@ -41,5 +42,8 @@ class MigrationTest {
         assertThat(db.queryForObject("select details from addresses where default_address", String.class)).isEqualTo("Road 1");
         assertThat(db.queryForObject("select username from users", String.class)).isEqualTo("user1");
         assertThat(db.queryForList("select yards from product_lengths where product_id = 2 order by position", Double.class)).containsExactly(2.5, 3.0, 2.0, 2.25);
+        // Only a product that still has its drawing gets the rendered 360 degree view.
+        assertThat(db.queryForList("select url from product_spin_images order by position", String.class)).hasSize(24)
+                .startsWith("/images/spin/panjabi-1-00.webp", "/images/spin/panjabi-1-01.webp").endsWith("/images/spin/panjabi-1-23.webp");
     }
 }

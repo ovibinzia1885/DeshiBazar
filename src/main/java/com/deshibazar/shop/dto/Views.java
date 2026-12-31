@@ -69,6 +69,7 @@ public final class Views {
     public record ProductDetail(Long id, String name, String description, BigDecimal price, BigDecimal discountPrice,
                                 BigDecimal effectivePrice, boolean featured, ProductType type, Long categoryId, String categoryName,
                                 String categorySlug, Long subcategoryId, String subcategoryName, List<String> images,
+                                List<String> spinImages,
                                 List<BigDecimal> lengths, List<VariantView> variants, double rating, long reviews) {
     }
 

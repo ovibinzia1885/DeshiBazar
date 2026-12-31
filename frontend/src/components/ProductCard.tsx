@@ -5,7 +5,7 @@ import { Badge, Stars } from './ui'
 
 /** The frame of every product picture: 4 wide, 5 high. Uploaded photos already have this shape. */
 export function ProductImage({ src, alt, eager }: { src: string; alt: string; eager?: boolean }) {
-  return <img src={src} alt={alt} width={800} height={1000} loading={eager ? 'eager' : 'lazy'} className="aspect-4/5 w-full rounded-lg bg-stone-100 object-cover" />
+  return <img src={src} alt={alt} width={800} height={1000} loading={eager ? 'eager' : 'lazy'} decoding={eager ? 'sync' : 'async'} className="aspect-4/5 w-full rounded-lg bg-stone-100 object-cover" />
 }
 
 export function Price({ product, large }: { product: Pick<Product, 'price' | 'discountPrice' | 'effectivePrice'> & { byYard: boolean }; large?: boolean }) {

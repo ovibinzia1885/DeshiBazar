@@ -40,6 +40,11 @@
 - **No scroll bars** in the lists of products. The slider moves with its arrows, by itself, or with a finger.
 - **Zoom:** the picture on the product page goes from 100% to 300% in steps of 50%, with buttons, a double click or two
   fingers. A bigger picture can be dragged. More than 300% would only show a blurred picture.
+- **360° view:** 8 to 36 pictures taken around the product, which change while the customer drags left or right. It works
+  with photos of a phone, and needs no 3D model. It turns left and right only; up and down would need many more photos.
+  A product has one 360° view, in one colour.
+- The 39 sample products have 24 rendered pictures each, in `static/images/spin` (22 MB). They are examples like the
+  drawings, and leave a product when its first real photo is added.
 - **Pictures** are saved as 1000 x 1250 JPEG (4:5). A photo with nearly this shape is cropped by up to 12%. Any other photo
   stays complete, and the colours of its edges continue into the free space. The seeded pictures are drawings; they
   disappear from a product when its first real photo is added.

@@ -56,6 +56,7 @@ else can reach the shop.
 | To do | Where |
 |---|---|
 | Upload product pictures | Products > Edit > **Upload pictures**, then **Save product** |
+| Add a 360° view of a product | Products > Edit > **360° view**: upload 8 to 36 photos together, then **Save product** |
 | Add a colour or size, change the stock | Products > Edit |
 | Add a type, such as a new kind of panjabi | Product types. It appears in the menu when it has a product. |
 | Choose the panjabi, wallets and bags in the slider | Products > Edit > **Show on the home page and in the slider** |
@@ -66,6 +67,9 @@ else can reach the shop.
 
 Any photo works, also straight from a phone, up to 15 MB each and 8 per product. The shop turns it upright and fits it
 into the 4:5 frame. For the best result, take the photo upright with some space around the product.
+
+**Photos for the 360° view:** put the product on a turning plate, keep the phone still, and turn the plate a little to the
+right after every photo until it is back at the start. 24 photos are best. The file names give the order.
 
 ## Settings
 
