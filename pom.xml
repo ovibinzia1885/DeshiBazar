@@ -18,6 +18,8 @@
         <java.version>25</java.version>
         <node.version>v26.15.1</node.version>
         <skipFrontend>false</skipFrontend>
+        <!-- Newer than Spring Boot's 11.7.2, which warns that PostgreSQL 18 was not tested. -->
+        <flyway.version>11.20.3</flyway.version>
     </properties>
 
     <dependencies>

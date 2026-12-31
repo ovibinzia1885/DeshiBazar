@@ -13,6 +13,17 @@ export default defineConfig({
     copyPublicDir: false,
     // The security policy of the shop does not allow fonts inside the style sheet.
     assetsInlineLimit: 0,
+    // Libraries go into their own files, so no file is over 500 kB and they stay cached when the shop's code changes.
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/, priority: 2 },
+            { name: 'vendor', test: /node_modules[\\/]/, priority: 1 },
+          ],
+        },
+      },
+    },
   },
   server: {
     port: 5173,
