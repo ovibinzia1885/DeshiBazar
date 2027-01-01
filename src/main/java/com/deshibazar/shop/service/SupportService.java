@@ -13,7 +13,6 @@ import com.deshibazar.shop.exception.NotFoundException;
 import com.deshibazar.shop.exception.ShopException;
 import com.deshibazar.shop.repository.OrderRepository;
 import com.deshibazar.shop.repository.SupportRequestRepository;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -56,7 +55,7 @@ public class SupportService {
     }
 
     public PageView<SupportView> adminList(int page) {
-        return PageView.of(requests.findAllByOrderByIdDesc(PageRequest.of(Math.max(page, 0), 20)).map(SupportView::of));
+        return PageView.of(requests.findAllByOrderByIdDesc(Pages.of(page, 20)).map(SupportView::of));
     }
 
     @Transactional

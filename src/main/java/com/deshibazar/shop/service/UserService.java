@@ -11,7 +11,6 @@ import com.deshibazar.shop.entity.User;
 import com.deshibazar.shop.exception.NotFoundException;
 import com.deshibazar.shop.exception.ShopException;
 import com.deshibazar.shop.repository.UserRepository;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -129,7 +128,7 @@ public class UserService {
     }
 
     public PageView<CustomerView> customers(int page) {
-        return PageView.of(users.findByRoleOrderByIdDesc(Role.CUSTOMER, PageRequest.of(Math.max(page, 0), 20)).map(CustomerView::of));
+        return PageView.of(users.findByRoleOrderByIdDesc(Role.CUSTOMER, Pages.of(page, 20)).map(CustomerView::of));
     }
 
     static String normaliseEmail(String email) {

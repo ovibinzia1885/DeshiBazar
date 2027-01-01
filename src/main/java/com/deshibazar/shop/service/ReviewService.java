@@ -13,7 +13,6 @@ import com.deshibazar.shop.repository.ProductRepository;
 import com.deshibazar.shop.repository.ReviewRepository;
 import com.deshibazar.shop.repository.UserRepository;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,7 +39,7 @@ public class ReviewService {
 
     /** userId is null for a guest. */
     public ReviewsView list(Long productId, Long userId, int page) {
-        PageView<ReviewView> found = views(reviews.findByProductIdOrderByCreatedAtDesc(productId, PageRequest.of(Math.max(page, 0), 5)));
+        PageView<ReviewView> found = views(reviews.findByProductIdOrderByCreatedAtDesc(productId, Pages.of(page, 5)));
         List<ReviewRepository.Rating> rating = reviews.ratings(List.of(productId));
         ReviewView mine = userId == null ? null : reviews.findByProductIdAndUserId(productId, userId).map(r -> view(r, null)).orElse(null);
         return new ReviewsView(rating.isEmpty() ? 0 : rating.getFirst().getAverage(), found.total(), found, mine,
@@ -63,7 +62,7 @@ public class ReviewService {
     }
 
     public PageView<ReviewView> adminList(int page) {
-        return views(reviews.findAllByOrderByCreatedAtDesc(PageRequest.of(Math.max(page, 0), 20)));
+        return views(reviews.findAllByOrderByCreatedAtDesc(Pages.of(page, 20)));
     }
 
     @Transactional

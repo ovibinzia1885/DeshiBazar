@@ -76,6 +76,20 @@ class ShopApiTest extends ApiTestBase {
     }
 
     @Test
+    void pagesFarPastTheEndAreEmptyAndNegativePagesAreTheFirst() {
+        String last = "page=" + Integer.MAX_VALUE;
+        ApiClient guest = guest();
+        assertThat(guest.get("/products?" + last).get("items")).isEmpty();
+        assertThat(guest.get("/products?page=-5").get("items")).hasSize(8);
+        assertThat(guest.get("/products/" + firstProduct("panjabi").get("id").asLong() + "/reviews?" + last).at("/page/items")).isEmpty();
+        assertThat(customer().get("/orders?" + last).get("items")).isEmpty();
+        ApiClient admin = admin();
+        for (String list : new String[]{"/admin/orders", "/admin/customers", "/admin/reviews", "/admin/support"}) {
+            assertThat(admin.get(list + "?" + last).get("items")).as(list).isEmpty();
+        }
+    }
+
+    @Test
     void panjabiSizesHaveNumbersAndEveryVariantItsOwnStock() {
         JsonNode product = firstProduct("panjabi");
         assertThat(product.get("variants")).allSatisfy(v -> assertThat(v.get("size").asText()).matches("(S|M|L|XL|XXL) \\(\\d\\d\\)"));

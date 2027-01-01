@@ -82,7 +82,7 @@ public class ProductService {
     }
 
     public PageView<ProductCard> search(Filter filter, int page) {
-        Page<Product> found = products.findAll(matching(filter), PageRequest.of(Math.max(page, 0), PAGE_SIZE));
+        Page<Product> found = products.findAll(matching(filter), Pages.of(page, PAGE_SIZE));
         return new PageView<>(cards(found.getContent()), found.getNumber(), PAGE_SIZE, found.getTotalElements(), found.getTotalPages());
     }
 

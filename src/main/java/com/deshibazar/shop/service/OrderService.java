@@ -134,7 +134,7 @@ public class OrderService {
     }
 
     public PageView<OrderView> ordersOf(Long userId, int page) {
-        return PageView.of(orders.findByUserIdOrderByIdDesc(userId, PageRequest.of(Math.max(page, 0), 10)).map(OrderView::of));
+        return PageView.of(orders.findByUserIdOrderByIdDesc(userId, Pages.of(page, 10)).map(OrderView::of));
     }
 
     /** Only the owner finds the order; for everybody else it does not exist. */
@@ -146,7 +146,7 @@ public class OrderService {
     // ---- Admin ----
 
     public PageView<OrderView> adminList(OrderStatus status, int page) {
-        PageRequest request = PageRequest.of(Math.max(page, 0), 20);
+        PageRequest request = Pages.of(page, 20);
         return PageView.of((status == null ? orders.findAllByOrderByIdDesc(request)
                 : orders.findByStatusOrderByIdDesc(status, request)).map(OrderView::of));
     }

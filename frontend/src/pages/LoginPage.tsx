@@ -1,6 +1,6 @@
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { Button, Card, FormMessage, Input, PageTitle, useSubmit, Waiting } from '../components/ui'
-import { api } from '../lib/api'
+import { api, ApiError } from '../lib/api'
 import { safeNext } from '../lib/format'
 import { useResetSession, useSession } from '../lib/queries'
 
@@ -48,12 +48,17 @@ export function LoginPage() {
         {params.get('error') === 'google' && <FormMessage>Signing in with Google did not work. Please try again or use your password.</FormMessage>}
         <GoogleButton />
         <form className="space-y-4" onSubmit={form.onSubmit(async (v) => {
+          // Empty fields never reach the server, where they would count as a wrong try.
+          const missing: Record<string, string> = {}
+          if (!v.login?.trim()) missing.login = 'Enter your username, email or phone number'
+          if (!v.password) missing.password = 'Enter your password'
+          if (Object.keys(missing).length) throw new ApiError(400, '', missing)
           await signIn(v.login, v.password)
           navigate(next, { replace: true })
         })}>
           <FormMessage>{form.message}</FormMessage>
-          <Input label="Username, email or phone number" name="login" autoComplete="username" autoCapitalize="none" required />
-          <Input label="Password" name="password" type="password" autoComplete="current-password" required />
+          <Input label="Username, email or phone number" name="login" autoComplete="username" autoCapitalize="none" required error={form.fields.login} />
+          <Input label="Password" name="password" type="password" autoComplete="current-password" required error={form.fields.password} />
           <Button type="submit" busy={form.busy} className="w-full">Sign in</Button>
         </form>
       </Card>
